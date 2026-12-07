@@ -66,6 +66,16 @@ tests compare with tolerances, never with equality.
   elastic strain εe, per-step plastic work and maximum equivalent plastic strain on the
   device), and the `run_warp_aniso_plast_solver` time loop. Every other step kernel is imported unchanged from
   `warp_usl_aniso.py`; `damage_residual_two_field` is fed εe in place of ε.
+- `warp_neohookean.py` — compressible neo-Hookean (Bonet & Wood / Simo) plane-strain `@wp.func`s
+  `neohookean_cauchy_stress` and `neohookean_energy_density` (3×3 F, F₃₃ = 1), and the
+  `stress_update_neohookean` kernel (same signature as `warp_usl.stress_update`).
+- `warp_usl_contact.py` — frictionless multi-body grid contact, USL: per-body nodal fields as flat
+  arrays indexed `b * n_nodes + node` (`n_bodies` is an argument), `reset_grid_bodies`,
+  `p2g_bodies` (mass, momentum, internal force and n̂ = Σ m_p ∇φ_I(x_p) into the particle's own
+  body slot), `grid_update_contact` (one thread per node: momentum update, contact nodes,
+  centre-of-mass velocity, per-body outward normal n = +n̂/|n̂| — n̂ points out of the body —,
+  contact or release; the contact force on body 0 is accumulated per step on the device),
+  `g2p_bodies`, and the `run_warp_contact_solver` time loop.
 - `phasefield.py` — host-side phase-field constants, copied from `serial_py/src/phasefield.py`.
 
 New capabilities arrive as new `warp_*.py` modules or new functions (after the freeze, see

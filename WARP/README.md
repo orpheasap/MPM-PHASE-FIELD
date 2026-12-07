@@ -10,6 +10,7 @@ reference that every Warp result is checked against.
 | Driver | Backbone | What it runs |
 |---|---|---|
 | `CopperTaylorImpact_warp.py` | Warp (`src/warp_*.py`) | Elastic copper Taylor bar, USL with FLIP/PIC blend, Hencky elasticity, cpGIMP basis, rigid wall. |
+| `2RingCollision.py` | Warp (`src/warp_*.py`) | Two neo-Hookean elastic rings colliding at ±30 m/s, frictionless multi-body grid contact, USL with FLIP/PIC blend, cpGIMP basis, no walls. |
 
 Run from this directory, in the `pepaenv` env:
 

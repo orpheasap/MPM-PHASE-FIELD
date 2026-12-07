@@ -146,3 +146,29 @@ def write_particles_vtp_aniso_plast(xp, vp, sigma, d, alpha, H, p, step, t, out_
     fname = f"particles_{step:05d}.vtp"
     cloud.save(os.path.join(out_dir, fname))
     return fname
+
+
+def write_particles_vtp_contact(xp, vp, sigma, J, body_id, step, t, out_dir):
+    """Write one .vtp file for a multi-body contact Warp step: velocity, von_mises, pressure, J,
+    body_id.
+
+    sigma: (n, 3, 3) Cauchy stress, including sigma_zz (plane strain). body_id: (n,) integer body
+    of each particle.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+
+    pts   = np.column_stack([xp, np.zeros(len(xp))])
+    cloud = pv.PolyData(pts)
+
+    cloud["velocity"] = np.column_stack([vp, np.zeros(len(xp))])
+
+    p   = -np.trace(sigma, axis1=1, axis2=2) / 3.0
+    dev = sigma + p[:, None, None] * np.eye(3)
+    cloud["von_mises"] = np.sqrt(1.5 * np.sum(dev * dev, axis=(1, 2)))
+    cloud["pressure"]  = p
+    cloud["J"]         = J
+    cloud["body_id"]   = np.asarray(body_id, dtype=np.int32)
+
+    fname = f"particles_{step:05d}.vtp"
+    cloud.save(os.path.join(out_dir, fname))
+    return fname

@@ -82,6 +82,35 @@ _Avoid_: floor, rigid floor, contact boundary
 _Not to be confused with_: a fixed (Dirichlet) boundary, which holds the material in place
 and would not let it rebound.
 
+### Contact
+
+**Body**:
+A set of particles that keeps its own velocity field on the background grid, separate from
+every other body's, so that two bodies can approach, touch and separate instead of sticking
+together. A run with a single body has no contact at all; material of one body never
+contacts itself.
+_Avoid_: object, part, material (a body is not defined by what it is made of)
+
+**Contact node**:
+A background-grid node that more than one body reaches in the same step. Only at contact
+nodes can bodies push on each other. Because the grid decides it, contact begins once two
+bodies' supports overlap, slightly before the material surfaces themselves touch, and it
+ends slightly after they part, the same early-contact effect a rigid wall has.
+_Avoid_: contact point, interface node
+
+**Centre-of-mass velocity**:
+The velocity a contact node would have if every body there moved together as one: the
+total momentum of all bodies at the node divided by their total mass. Each body's motion at
+the node is judged relative to it.
+_Avoid_: common velocity, system velocity, mean velocity
+
+**Release**:
+The state of a body at a contact node where it is moving away from the others, relative to
+the centre-of-mass velocity. A released body is left untouched; only a body pressing into
+the others has the normal part of its relative motion removed. Contact is frictionless:
+motion along the surface is never changed.
+_Avoid_: separation, detachment, lift-off
+
 ### Solution fields
 
 **Pseudo-mass**:
