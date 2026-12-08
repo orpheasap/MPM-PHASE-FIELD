@@ -111,7 +111,18 @@ the others has the normal part of its relative motion removed. Contact is fricti
 motion along the surface is never changed.
 _Avoid_: separation, detachment, lift-off
 
+**Striker**:
+The body that delivers the impact to the others: it alone carries the initial velocity,
+while the bodies it strikes start at rest.
+_Avoid_: impactor, projectile, hammer
+
 ### Solution fields
+
+**Isochromatic fringe**:
+A dark band in a stress plot, mimicking photoelasticity, where the in-plane principal stress
+difference is a whole multiple of the material's fringe value. The bands crowd together
+where the stress changes fast, so they trace the shape of the stress wave.
+_Avoid_: fringe order, stress fringe, photoelastic band
 
 **Pseudo-mass**:
 The nodal weight used to normalise the damage fields, accumulated from particle volumes

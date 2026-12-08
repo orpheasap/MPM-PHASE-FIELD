@@ -172,3 +172,39 @@ def write_particles_vtp_contact(xp, vp, sigma, J, body_id, step, t, out_dir):
     fname = f"particles_{step:05d}.vtp"
     cloud.save(os.path.join(out_dir, fname))
     return fname
+
+
+def isochromatic_fringe(sigma, fringe_value):
+    """Isochromatic fringe intensity 1 - sin^2(k_f (sigma_1 - sigma_2)), k_f = pi / fringe_value.
+
+    sigma: (n, 3, 3) Cauchy stress (only the in-plane part is used). sigma_1 - sigma_2 is the
+    in-plane principal stress difference 2R = sqrt(4 sigma_xy^2 + (sigma_xx - sigma_yy)^2), in the
+    units of fringe_value. Dark bands (0) sit where 2R is a whole multiple of fringe_value.
+    """
+    s_xx, s_yy, s_xy = sigma[:, 0, 0], sigma[:, 1, 1], sigma[:, 0, 1]
+    two_R = np.sqrt(4.0 * s_xy**2 + (s_xx - s_yy)**2)
+    return 1.0 - np.sin(np.pi / fringe_value * two_R)**2
+
+
+def write_particles_vtp_fringe(xp, sigma, body_id, fringe_value, step, t, out_dir):
+    """Write one .vtp file for a multi-body contact Warp step: fringe, von_mises, body_id.
+
+    sigma: (n, 3, 3) Cauchy stress, including sigma_zz (plane strain). fringe_value: stress
+    difference per isochromatic fringe, in the units of sigma. body_id: (n,) integer body of each
+    particle.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+
+    pts   = np.column_stack([xp, np.zeros(len(xp))])
+    cloud = pv.PolyData(pts)
+
+    sigma = np.asarray(sigma, dtype=np.float64)
+    p   = -np.trace(sigma, axis1=1, axis2=2) / 3.0
+    dev = sigma + p[:, None, None] * np.eye(3)
+    cloud["fringe"]    = isochromatic_fringe(sigma, fringe_value)
+    cloud["von_mises"] = np.sqrt(1.5 * np.sum(dev * dev, axis=(1, 2)))
+    cloud["body_id"]   = np.asarray(body_id, dtype=np.int32)
+
+    fname = f"particles_{step:05d}.vtp"
+    cloud.save(os.path.join(out_dir, fname))
+    return fname

@@ -75,7 +75,10 @@ tests compare with tolerances, never with equality.
   body slot), `grid_update_contact` (one thread per node: momentum update, contact nodes,
   centre-of-mass velocity, per-body outward normal n = +n̂/|n̂| — n̂ points out of the body —,
   contact or release; the contact force on body 0 is accumulated per step on the device),
-  `g2p_bodies`, and the `run_warp_contact_solver` time loop.
+  `g2p_bodies`, and the `run_warp_contact_solver` time loop. Added alongside: the
+  `stress_update_linear_elastic` kernel (small strain, λ and μ read per particle) and the
+  `run_warp_contact_solver_linear` time loop, where every body has its own linear elastic material
+  and the VTK output carries the isochromatic fringe (`vtk_export.write_particles_vtp_fringe`).
 - `phasefield.py` — host-side phase-field constants, copied from `serial_py/src/phasefield.py`.
 
 New capabilities arrive as new `warp_*.py` modules or new functions (after the freeze, see

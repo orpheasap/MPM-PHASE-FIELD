@@ -26,7 +26,7 @@ import warp as wp
 from .warp_gimp import gimp_stencil_origin, gimp_weights_gradients_2d, update_gimp_lp_2d
 from .warp_neohookean import stress_update_neohookean
 from .warp_usl import GRID_MASS_EPS
-from .vtk_export import write_particles_vtp_contact
+from .vtk_export import write_particles_vtp_contact, write_particles_vtp_fringe
 
 # Below this |n_hat| (kg/m per unit thickness) a body's normal is undefined: no correction.
 NORMAL_EPS = wp.constant(1.0e-12)
@@ -333,4 +333,176 @@ def run_warp_contact_solver(mesh, particles, body_id, n_bodies, material, dtime,
         'nsteps':              nsteps,
         'wall_time':           wall_time,
         'J':                   J.numpy().astype(np.float64),
+    }
+
+
+# ---------------------------------------------------------------------------------------------
+# Linear elastic bodies with their own materials (added 2026-12-08, stress_wave_collinear.py).
+# Same contact step as run_warp_contact_solver; only the stress update and the output differ:
+#
+#   eps = sym(F) - I  (3x3, F33 = 1 so eps_zz = 0),   sigma = lam tr(eps) I + 2 mu eps,
+#   psi = 1/2 sigma : eps,
+#
+# with lam and mu read per particle, so every body can have its own material. Geometrically
+# linear: valid while rotations stay small.
+# ---------------------------------------------------------------------------------------------
+
+
+@wp.kernel
+def stress_update_linear_elastic(F: wp.array(dtype=wp.mat33),
+                                 lam: wp.array(dtype=wp.float32),
+                                 mu: wp.array(dtype=wp.float32),
+                                 sigma: wp.array(dtype=wp.mat33),
+                                 J: wp.array(dtype=wp.float32),
+                                 psi: wp.array(dtype=wp.float32)):
+    """One thread per particle: small-strain plane-strain stress, J = det F, energy density."""
+    p = wp.tid()
+    Fp = F[p]
+    I = wp.identity(n=3, dtype=wp.float32)
+    eps = 0.5 * (Fp + wp.transpose(Fp)) - I
+    s = lam[p] * wp.trace(eps) * I + 2.0 * mu[p] * eps
+    sigma[p] = s
+    J[p] = wp.determinant(Fp)
+    psi[p] = 0.5 * wp.ddot(s, eps)
+
+
+def run_warp_contact_solver_linear(mesh, particles, body_id, n_bodies, materials, dtime, time,
+                                   alpha, vtk_output_dir, vtk_interval, lp0, fringe_value):
+    """Explicit USL MPM of several linear elastic bodies, each with its own material, with
+    frictionless grid contact, on the device.
+
+    Arguments as run_warp_contact_solver, except:
+    materials    — list of n_bodies src.warp_hencky.ElasticMaterial, one per body (only lam and
+                   mu are used: small-strain plane-strain stress).
+    fringe_value — in-plane principal stress difference per isochromatic fringe (Pa), for the
+                   `fringe` field of the VTK output (src.vtk_export.write_particles_vtp_fringe).
+
+    The run takes floor(time / dtime) steps. Output (VTK, energy overall and per body) happens at
+    t = 0 and every `vtk_interval` steps, plus the last step. Returns a dict of results, including
+    the final Cauchy stress 'sigma' (n, 3, 3).
+    """
+    if not np.isclose(mesh.deltax, mesh.deltay):
+        raise ValueError("cpGIMP needs square background cells")
+    body_id = np.asarray(body_id, dtype=np.int32)
+    if body_id.min() < 0 or body_id.max() >= n_bodies:
+        raise ValueError("body_id must lie in [0, n_bodies)")
+    if len(materials) != n_bodies:
+        raise ValueError("materials needs one entry per body")
+
+    dx = float(mesh.deltax)
+    n_grid_x, n_grid_y = mesh.numx, mesh.numy
+    n_nodes = (n_grid_x + 1) * (n_grid_y + 1)
+    n_slots = n_bodies * n_nodes
+    n_p = particles.count
+    nsteps = int(np.floor(time / dtime))
+    Lx, Ly = n_grid_x * dx, n_grid_y * dx
+
+    f32 = np.float32
+    F0 = np.zeros((n_p, 3, 3), f32)
+    F0[:, 0, 0] = particles.deformation_gradient[:, 0]
+    F0[:, 0, 1] = particles.deformation_gradient[:, 1]
+    F0[:, 1, 0] = particles.deformation_gradient[:, 2]
+    F0[:, 1, 1] = particles.deformation_gradient[:, 3]
+    F0[:, 2, 2] = 1.0
+
+    lam_b = np.array([m.lam for m in materials], dtype=np.float64)
+    mu_b = np.array([m.mu for m in materials], dtype=np.float64)
+
+    # ----- upload once -----
+    x = wp.array(particles.positions.astype(f32), dtype=wp.vec2)
+    v = wp.array(particles.velocities.astype(f32), dtype=wp.vec2)
+    mass = wp.array(particles.mass.astype(f32), dtype=wp.float32)
+    vol0 = wp.array(particles.volume.astype(f32), dtype=wp.float32)
+    body = wp.array(body_id, dtype=wp.int32)
+    lam = wp.array(lam_b[body_id].astype(f32), dtype=wp.float32)
+    mu = wp.array(mu_b[body_id].astype(f32), dtype=wp.float32)
+    F = wp.array(F0, dtype=wp.mat33)
+    lp0_d = wp.array(np.asarray(lp0, f32), dtype=wp.vec2)
+    lp = wp.zeros(n_p, dtype=wp.vec2)
+    sigma = wp.zeros(n_p, dtype=wp.mat33)
+    J = wp.zeros(n_p, dtype=wp.float32)
+    psi = wp.zeros(n_p, dtype=wp.float32)
+
+    grid_m = wp.zeros(n_slots, dtype=wp.float32)
+    grid_mv = wp.zeros(n_slots, dtype=wp.vec2)
+    grid_f = wp.zeros(n_slots, dtype=wp.vec2)
+    grid_nhat = wp.zeros(n_slots, dtype=wp.vec2)
+    grid_v_old = wp.zeros(n_slots, dtype=wp.vec2)
+    grid_v_new = wp.zeros(n_slots, dtype=wp.vec2)
+    contact_force = wp.zeros(nsteps, dtype=wp.vec2)
+
+    dt_f, dx_f, alpha_f = f32(dtime), f32(dx), f32(alpha)
+    clamp = (f32(dx), f32(Lx - dx), f32(dx), f32(Ly - dx))
+
+    def update_domain_and_stress():
+        wp.launch(update_gimp_lp_2d, dim=n_p, inputs=[F, lp, lp0_d, x, *clamp])
+        wp.launch(stress_update_linear_elastic, dim=n_p, inputs=[F, lam, mu, sigma, J, psi])
+
+    update_domain_and_stress()
+
+    mass_h = particles.mass
+    vol0_h = particles.volume
+    vtk_entries = []
+    energy_times = []
+    kinetic_b, elastic_b = [], []           # per output: (n_bodies,) arrays
+
+    def output(step):
+        t = step * dtime
+        xh, vh = x.numpy(), v.numpy()
+        psih = psi.numpy().astype(np.float64)
+        ek_p = 0.5 * mass_h * np.sum(vh.astype(np.float64) ** 2, axis=1)
+        ee_p = vol0_h * psih
+        energy_times.append(t)
+        kinetic_b.append(np.bincount(body_id, weights=ek_p, minlength=n_bodies))
+        elastic_b.append(np.bincount(body_id, weights=ee_p, minlength=n_bodies))
+        if vtk_output_dir is not None:
+            fname = write_particles_vtp_fringe(xh, sigma.numpy(), body_id, fringe_value,
+                                               step, t, vtk_output_dir)
+            vtk_entries.append((t, fname))
+
+    output(0)
+    wp.synchronize()
+    t_start = _time.perf_counter()
+
+    for step in range(nsteps):
+        wp.launch(reset_grid_bodies, dim=n_slots, inputs=[grid_m, grid_mv, grid_f, grid_nhat])
+        wp.launch(p2g_bodies, dim=n_p,
+                  inputs=[x, v, mass, vol0, J, sigma, lp, body, dx_f, n_grid_x, n_nodes,
+                          grid_m, grid_mv, grid_f, grid_nhat])
+        wp.launch(grid_update_contact, dim=n_nodes,
+                  inputs=[grid_m, grid_mv, grid_f, grid_nhat, dt_f, n_nodes, n_bodies, step,
+                          grid_v_old, grid_v_new, contact_force])
+        wp.launch(g2p_bodies, dim=n_p,
+                  inputs=[x, v, F, lp, body, grid_v_old, grid_v_new, dx_f, n_grid_x, n_nodes,
+                          dt_f, alpha_f])
+        update_domain_and_stress()
+
+        if (step + 1) % vtk_interval == 0 or step + 1 == nsteps:
+            output(step + 1)
+
+    wp.synchronize()
+    wall_time = _time.perf_counter() - t_start
+
+    # ----- one final copy for post-processing -----
+    Fh = F.numpy()
+    particles.positions = x.numpy().astype(np.float64)
+    particles.velocities = v.numpy().astype(np.float64)
+    particles.deformation_gradient = np.column_stack(
+        [Fh[:, 0, 0], Fh[:, 0, 1], Fh[:, 1, 0], Fh[:, 1, 1]]).astype(np.float64)
+
+    kinetic_b, elastic_b = np.array(kinetic_b), np.array(elastic_b)
+    kinetic, elastic = kinetic_b.sum(axis=1), elastic_b.sum(axis=1)
+    return {
+        'vtk_entries':         vtk_entries,
+        'energy_times':        np.array(energy_times),
+        'kinetic':             kinetic,
+        'elastic':             elastic,
+        'total':               kinetic + elastic,
+        'kinetic_per_body':    kinetic_b,
+        'elastic_per_body':    elastic_b,
+        'total_per_body':      kinetic_b + elastic_b,
+        'nsteps':              nsteps,
+        'wall_time':           wall_time,
+        'J':                   J.numpy().astype(np.float64),
+        'sigma':               sigma.numpy().astype(np.float64),
     }
