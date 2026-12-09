@@ -107,9 +107,31 @@ _Avoid_: common velocity, system velocity, mean velocity
 **Release**:
 The state of a body at a contact node where it is moving away from the others, relative to
 the centre-of-mass velocity. A released body is left untouched; only a body pressing into
-the others has the normal part of its relative motion removed. Contact is frictionless:
-motion along the surface is never changed.
+the others has the normal part of its relative motion removed, and, when there is friction,
+part or all of its sliding motion too (see stick and slip).
 _Avoid_: separation, detachment, lift-off
+
+**Stick**:
+The state of a body pressing into the others at a contact node whose sliding motion,
+relative to the centre-of-mass velocity, is small enough for friction to remove it
+entirely: the body moves with the others along the surface as well as across it.
+_Avoid_: adhesion, no-slip, bonding
+
+**Slip**:
+The state of a body pressing into the others at a contact node whose sliding motion is too
+large for friction to stop: friction removes only as much as the friction coefficient times
+the pressing motion allows, and the body keeps sliding. Without friction every pressing
+body slips freely.
+_Avoid_: sliding contact, skid
+
+**Rigid body**:
+A body of infinite mass taking part in contact. It only marks where its surface is and which
+way it faces; the other bodies never move it, and at its nodes the centre-of-mass velocity
+is its own velocity. A body touching it is judged along the rigid body's own surface
+direction rather than its own.
+_Avoid_: rigid particles, obstacle, boundary body
+_Not to be confused with_: rigid wall, which acts on a row of grid nodes and needs no body
+of its own.
 
 **Striker**:
 The body that delivers the impact to the others: it alone carries the initial velocity,

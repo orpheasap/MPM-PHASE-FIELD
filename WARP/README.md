@@ -12,6 +12,7 @@ reference that every Warp result is checked against.
 | `CopperTaylorImpact_warp.py` | Warp (`src/warp_*.py`) | Elastic copper Taylor bar, USL with FLIP/PIC blend, Hencky elasticity, cpGIMP basis, rigid wall. |
 | `2RingCollision.py` | Warp (`src/warp_*.py`) | Two neo-Hookean elastic rings colliding at ±30 m/s, frictionless multi-body grid contact, USL with FLIP/PIC blend, cpGIMP basis, no walls. |
 | `stress_wave_collinear.py` | Warp (`src/warp_*.py`) | Four collinear linear elastic disks (r = 50 mm) struck by a thin striker at 5.6 m/s, frictionless grid contact; isochromatic fringes at t = 65.9 μs (after Kakouris et al. 2024 / de Vaucorbeil & Nguyen 2021). |
+| `stress_wave_45deg_frictional.py` | Warp (`src/warp_*.py`) | Five disks (r = 50 mm) packed at 45° in a rigid box, bottom-right disk struck by a thin striker at 5.6 m/s; Coulomb friction μ = 0.5 between bodies, frictionless box (static rigid body); isochromatic fringes at t = 65.9 μs. |
 
 Run from this directory, in the `pepaenv` env:
 

@@ -79,6 +79,14 @@ tests compare with tolerances, never with equality.
   `stress_update_linear_elastic` kernel (small strain, λ and μ read per particle) and the
   `run_warp_contact_solver_linear` time loop, where every body has its own linear elastic material
   and the VTK output carries the isochromatic fringe (`vtk_export.write_particles_vtp_fringe`).
+- `warp_usl_contact_friction.py` — multi-body grid contact with Coulomb friction (Bardenhagen et
+  al. 2001: stick or slip by μ′ = min(μ, |C|/D)) and static rigid bodies: `p2g_bodies_rigid`
+  (a rigid particle scatters only a presence weight and n̂), `grid_update_contact_friction` (one
+  thread per node; at a node a rigid body reaches, v_cm = 0 and every deformable body is judged
+  along −n̂_rigid with `mu_rigid`, otherwise as `grid_update_contact` with `mu`; the energy the
+  contact forces dissipate is summed per step on the device), `g2p_bodies_rigid` (skips rigid
+  particles), and the `run_warp_contact_solver_friction` time loop (linear elastic bodies, fringe
+  VTK output).
 - `phasefield.py` — host-side phase-field constants, copied from `serial_py/src/phasefield.py`.
 
 New capabilities arrive as new `warp_*.py` modules or new functions (after the freeze, see
