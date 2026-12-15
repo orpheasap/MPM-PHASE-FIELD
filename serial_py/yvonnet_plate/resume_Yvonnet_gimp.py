@@ -1,44 +1,65 @@
 # %%
 # =============================================================================
-#  resume_Yvonnet.py  --  Continue a two-field ANISOTROPIC USL-MPM-PF run from
-#                         vtk_output_Yvonnet/checkpoint.npz
+#  resume_Yvonnet_gimp.py  --  Continue a two-field ANISOTROPIC USL-MPM-PF run
+#                              from results/vtk_output_Yvonnet_gimp/checkpoint.npz
 #
-#  Companion to `Yvonnet_plate.py` (theory: aniso_layer_PF_MPM_explicit.tex).
-#  Same role as `resume_aniso.py` but for the smaller 10mm x 10mm Yvonnet-style
-#  plate (bulk-d + interfacial-alpha model, SI units).
+#  Companion to `Yvonnet_plate_gimp.py`, exactly as `resume_Yvonnet.py` is the
+#  companion to `Yvonnet_plate.py`: same batch-and-prompt workflow, same
+#  checkpoint save, same appending of the VTK series and the history arrays.
+#
+#  The difference is the basis.  The material model, the PADDED background grid,
+#  the uGIMP particle domain half-widths and every solver constant are rebuilt
+#  from the parameters recorded in the checkpoint, so a resumed run can never
+#  drift from the run that produced it.
+#
+#  This driver reads ONLY the uGIMP checkpoint.  The hat-basis checkpoint
+#  written by `Yvonnet_plate.py` records no particle domain and no pad width, so
+#  continuing from it would mean reconstructing the basis by assumption -- and a
+#  run whose basis changes midway through is impossible to explain afterwards.
+#  One run, one basis: such a checkpoint is refused, not loaded.
 #
 #  Usage:
-#      python resume_Yvonnet.py                 # runs PF_NSTEPS steps per batch (default 10)
-#      PF_NSTEPS=500 python resume_Yvonnet.py   # override batch size
+#      py resume_Yvonnet_gimp.py                 # runs PF_NSTEPS steps per batch
+#      PF_NSTEPS=500 py resume_Yvonnet_gimp.py   # override batch size
 #
 #  After each batch the script saves the checkpoint + PVD and asks whether to
 #  continue.  Press 'y' (or wait 10 s) to run another batch; anything else stops.
-#
-#  Carries the same energy budget as Yvonnet_plate.py (see its header for the
-#  definitions).  The state functions (elastic, both crack surface energies) are
-#  recomputed each step; the cumulative ones (viscous dissipation, external work)
-#  continue from their last checkpointed value.  A checkpoint written before the
-#  budget existed is REJECTED rather than back-filled -- see the load block.
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import os
 import msvcrt
 import time
 import numpy as np
 
 from src.particle import ParticleSet
-from src.solver_utilities import NodeState, get_mpm2d_shape, build_particle_element_map
+from src.solver_utilities import (
+    NodeState, get_gimp2d_shape, build_particle_element_map, build_gimp_element_map,
+)
 from src.vtk_export import write_pvd, write_particles_vtp_aniso
-from src.yvonnet_model import build_model
+from src.yvonnet_model import build_padded_model
 
 
 np.set_printoptions(precision=4, suppress=True)
 
-CHECKPOINT_FILE = os.path.join('vtk_output_Yvonnet', 'checkpoint.npz')
+CHECKPOINT_FILE = os.path.join('results/vtk_output_Yvonnet_gimp', 'checkpoint.npz')
+
+# The keys that only a uGIMP run records.  They are what lets the basis and the
+# padded grid be rebuilt rather than guessed.
+GIMP_PARAM_KEYS = ('ppc', 'lpx', 'lpy', 'pad_cells')
 
 if not os.path.exists(CHECKPOINT_FILE):
     raise FileNotFoundError(
         f"No checkpoint found at '{CHECKPOINT_FILE}'.\n"
-        "Run Yvonnet_plate.py first to generate one."
+        "Run Yvonnet_plate_gimp.py first to generate one."
     )
 
 
@@ -79,8 +100,7 @@ def _input_with_timeout(prompt, timeout=10, default='y'):
 
 
 def _save_checkpoint(path, pCount, particles, alpha_p, neumann_traction_y, params,
-                     t, istep_start, ta, ka, sa, dda, aa,
-                     ea, fda, faa, va, wa, vtk_entries):
+                     t, istep_start, ta, ka, sa, dda, aa, vtk_entries):
     np.savez_compressed(
         path,
         pCount               = np.array(pCount),
@@ -104,8 +124,6 @@ def _save_checkpoint(path, pCount, particles, alpha_p, neumann_traction_y, param
         istep_start          = np.array(istep_start),
         ta = np.array(ta), ka = np.array(ka), sa = np.array(sa),
         dda = np.array(dda), aa = np.array(aa),
-        ea = np.array(ea), fda = np.array(fda), faa = np.array(faa),
-        va = np.array(va), wa = np.array(wa),
         vtk_times  = np.array([e[0] for e in vtk_entries]),
         vtk_fnames = np.array([e[1] for e in vtk_entries]),
     )
@@ -113,30 +131,55 @@ def _save_checkpoint(path, pCount, particles, alpha_p, neumann_traction_y, param
 
 # =============================================================================
 #  Load checkpoint -- particle state AND every physical input (params dict)
-#  saved by Yvonnet_plate.py. The material model, grid and solver constants
-#  are then rebuilt from those params via build_model(), so this script never
-#  redefines physics data of its own.
+#  saved by Yvonnet_plate_gimp.py. The material model, padded grid, uGIMP basis
+#  and solver constants are then rebuilt from those params via
+#  build_padded_model(), so this script never redefines physics data of its own.
 # =============================================================================
 print_section(f"Loading checkpoint:  {CHECKPOINT_FILE}")
 ckpt = np.load(CHECKPOINT_FILE, allow_pickle=True)
 
-params    = ckpt['params'].item()
-model     = build_model(params)
+params = ckpt['params'].item()
+
+missing = [k for k in GIMP_PARAM_KEYS if k not in params]
+if missing:
+    raise ValueError(
+        f"'{CHECKPOINT_FILE}' is not a uGIMP checkpoint: it records no "
+        f"{', '.join(missing)}.\n"
+        "This looks like a hat-basis checkpoint from Yvonnet_plate.py. Continuing "
+        "from it would mean reconstructing the uGIMP basis and the padded grid by "
+        "assumption, changing basis midway through a run. Resume it with "
+        "resume_Yvonnet.py instead, or start a fresh uGIMP run with "
+        "Yvonnet_plate_gimp.py."
+    )
+
+model     = build_padded_model(params)
 material  = model['material']
 C_aniso   = model['C_aniso']
 M2        = model['M2']
 omega_a   = model['omega_a']
 mesh      = model['mesh']
-numx, numy, h_e = model['numx'], model['numy'], model['h_e']
+numx, numy, h_e = model['numx'], model['numy'], model['h_e']       # PADDED grid
+plate_numx      = model['plate_numx']                              # PLATE only
+plate_numy      = model['plate_numy']
+plate_origin    = model['plate_origin']
 rho               = params['rho']
 hx, hy            = params['hx'], params['hy']
 theta_deg, xi     = params['theta_deg'], params['xi']
 gc_d, gc_alpha    = params['gc_d'], params['gc_alpha']
 ell_d, ell_alpha  = params['ell_d'], params['ell_alpha']
+ppc               = params['ppc']
+lpx, lpy          = params['lpx'], params['lpy']
+pad_cells         = params['pad_cells']
 
-print_section("Background Grid (SI)")
-print(f"Cells: {numx} x {numy},  h = {hx:.4g} m,  nodes: {mesh.nodeCount}")
+print_section("Background Grid (SI)  -- padded")
+print(f"Plate cells: {plate_numx} x {plate_numy},  pad: {pad_cells} cells")
+print(f"Grid cells:  {numx} x {numy},  h = {hx:.4g} m,  nodes: {mesh.nodeCount}")
 print(f"theta = {theta_deg} deg,  xi = {xi},  ell_d = ell_alpha = {ell_d:.4g} m")
+
+print_section("uGIMP Basis")
+print(f"Particles per cell: {ppc}")
+print(f"Particle domain half-widths: lpx = {lpx:.4g} m,  lpy = {lpy:.4g} m")
+print("Rebuilt from the checkpoint, not redefined here.")
 
 pCount    = int(ckpt['pCount'])
 particles = ParticleSet(pCount)
@@ -164,31 +207,6 @@ sa  = list(ckpt['sa'])
 dda = list(ckpt['dda'])
 aa  = list(ckpt['aa'])
 
-# Energy budget series.  A checkpoint written before the budget existed has no
-# way to reconstruct them: the cumulative terms depend on the whole history that
-# was never recorded, and back-filling zeros would plot as a real flat baseline.
-# Fail loudly instead.
-_energy_keys = ('ea', 'fda', 'faa', 'va', 'wa')
-_missing = [k for k in _energy_keys if k not in ckpt.files]
-if _missing:
-    raise KeyError(
-        f"Checkpoint '{CHECKPOINT_FILE}' predates the energy budget: missing "
-        f"{_missing}.\n"
-        "These series cannot be reconstructed after the fact (the cumulative "
-        "terms depend on history that was never recorded).\n"
-        "Re-run Yvonnet_plate.py from step 0 to produce a checkpoint that "
-        "carries them."
-    )
-ea  = list(ckpt['ea'])
-fda = list(ckpt['fda'])
-faa = list(ckpt['faa'])
-va  = list(ckpt['va'])
-wa  = list(ckpt['wa'])
-
-# Cumulative terms resume from their last recorded value.
-E_visc_total = float(va[-1]) if va else 0.0
-W_ext_total  = float(wa[-1]) if wa else 0.0
-
 vtk_fnames  = [str(f) for f in ckpt['vtk_fnames']]
 vtk_entries = list(zip(ckpt['vtk_times'].tolist(), vtk_fnames))
 
@@ -199,14 +217,18 @@ print(f"  Max alpha so far:     {max(aa):.4f}" if aa else "  Max alpha so far: 0
 print(f"  Existing VTK frames:  {len(vtk_entries)}")
 
 
-# ----- Element-particle mapping & node state -----
+# ----- Element-particle mapping, nine-cell uGIMP connectivity & node state -----
+#  The grid is Eulerian, so the connectivity is built once here and reused by
+#  all three loops -- the same node set in each, so the lumped pseudo-mass
+#  matches the residuals it normalises.
 particles.pElems, particles.mpoints = build_particle_element_map(particles.positions, mesh)
+gimp_emap  = build_gimp_element_map(mesh)
 node_state = NodeState(mesh.nodeCount)
 
 
 # =============================================================================
-#  Solver parameters -- pulled from the same build_model() output used by
-#  Yvonnet_plate.py, so they're guaranteed consistent with the original run.
+#  Solver parameters -- pulled from the same build_padded_model() output used by
+#  Yvonnet_plate_gimp.py, so they're guaranteed consistent with the original run.
 # =============================================================================
 C_max         = model['C_max']
 c_d           = model['c_d']
@@ -218,7 +240,7 @@ dt_alpha_crit = model['dt_alpha_crit']
 dtime         = model['dtime']
 CFL           = params['CFL']
 
-nsteps = int(os.environ.get('PF_NSTEPS', 500))   # steps per batch (override via env var)
+nsteps = int(os.environ.get('PF_NSTEPS', 100))   # steps per batch (override via env var)
 
 print_section("Solver Parameters")
 print(f"c_d = {c_d:.4e} m/s")
@@ -233,7 +255,7 @@ print(f"dtime (SF {CFL}): {dtime:.4e} s,  batch size: {nsteps} steps")
 # %%  ----- Interactive batch loop -----
 tol      = 1e-24
 tol_pm   = 1e-30
-vtk_dir  = 'vtk_output_Yvonnet'
+vtk_dir  = 'results/vtk_output_Yvonnet_gimp'
 vtk_interval = 50
 
 I_mat   = np.eye(2)
@@ -258,7 +280,7 @@ while True:
 
         # --- P2G: momentum + both damage projections ---
         for e in range(mesh.elemCount):
-            esctr = mesh.element[e]
+            esctr = gimp_emap[e]
             for pid in mpoints[e]:
                 stress = particles.stress[pid]
                 d_p    = particles.phase[pid]
@@ -266,7 +288,9 @@ while True:
                 V0     = particles.initial_volume[pid]
                 for idn in esctr:
                     dx      = particles.positions[pid] - mesh.node[idn]
-                    N, dNdx = get_mpm2d_shape(dx, hx, hy)
+                    N, dNdx = get_gimp2d_shape(dx, hx, hy, lpx, lpy)
+                    if N == 0.0:
+                        continue
 
                     node_state.mass[idn]              += N * particles.mass[pid]
                     node_state.momentum[idn]          += N * particles.mass[pid] * particles.velocities[pid]
@@ -284,10 +308,8 @@ while True:
         alpha_grid[has_pm]       = alpha_num[has_pm]      / node_state.pseudo_mass[has_pm]
 
         # --- Assemble both damage residuals ---
-        E_crack_d = 0.0      # crack surface energy, bulk        (state fn)
-        E_crack_a = 0.0      # crack surface energy, interfacial (state fn)
         for e in range(mesh.elemCount):
-            esctr = mesh.element[e]
+            esctr = gimp_emap[e]
             for pid in mpoints[e]:
                 V0    = particles.initial_volume[pid]
                 d_p   = particles.phase[pid]
@@ -296,30 +318,19 @@ while True:
 
                 grad_d = np.zeros(2)
                 grad_a = np.zeros(2)
-                d_til  = 0.0
-                a_til  = 0.0
                 shp = []
                 for idn in esctr:
                     dx      = particles.positions[pid] - mesh.node[idn]
-                    N, dNdx = get_mpm2d_shape(dx, hx, hy)
+                    N, dNdx = get_gimp2d_shape(dx, hx, hy, lpx, lpy)
+                    if N == 0.0:
+                        continue
                     grad_d += dNdx * node_state.phase[idn]
                     grad_a += dNdx * alpha_grid[idn]
-                    d_til  += N * node_state.phase[idn]
-                    a_til  += N * alpha_grid[idn]
                     shp.append((idn, N, dNdx))
 
                 g_d     = (1.0 - d_p) ** 2
                 G_alpha = (1.0 - alpha_p[pid]) * g_d * float(eps_p @ (M2 @ eps_p))
                 omega_grad_a = omega_a @ grad_a
-
-                # Crack surface energies: both halves of each crack density
-                # taken from the grid field (d_til / a_til).
-                E_crack_d += gc_d * V0 * (
-                    d_til**2 + ell_d**2 * float(grad_d @ grad_d)
-                ) / (2.0 * ell_d)
-                E_crack_a += gc_alpha * V0 * (
-                    a_til**2 + ell_alpha**2 * float(grad_a @ omega_grad_a)
-                ) / (2.0 * ell_alpha)
 
                 for idn, N, dNdx in shp:
                     node_state.damage_force[idn] += (
@@ -336,12 +347,6 @@ while True:
         # --- Momentum update ---
         node_state.momentum += (node_state.internal_force + node_state.external_force) * dtime
 
-        # --- External work increment:  dW = dt sum_I f_I^ext . v_I ---
-        has_m = node_state.mass > tol
-        v_grid = np.zeros((mesh.nodeCount, 2))
-        v_grid[has_m] = node_state.momentum[has_m] / node_state.mass[has_m][:, None]
-        W_ext_total += dtime * float(np.sum(node_state.external_force * v_grid))
-
         # --- Explicit grid damage updates ---
         d_grid_new = node_state.phase.copy()
         a_grid_new = alpha_grid.copy()
@@ -351,16 +356,17 @@ while True:
         # --- G2P ---
         k = 0.0
         u = 0.0
-        E_el     = 0.0      # stored elastic on V0 (state fn)
-        visc_inc = 0.0      # viscous dissipation produced by this step
         for e in range(mesh.elemCount):
+            esctr = gimp_emap[e]
             for pid in mpoints[e]:
                 Lp    = np.zeros((2, 2))
                 d_new = 0.0
                 a_new = 0.0
-                for idn in mesh.element[e]:
+                for idn in esctr:
                     dx      = particles.positions[pid] - mesh.node[idn]
-                    N, dNdx = get_mpm2d_shape(dx, hx, hy)
+                    N, dNdx = get_gimp2d_shape(dx, hx, hy, lpx, lpy)
+                    if N == 0.0:
+                        continue
                     if node_state.mass[idn] > tol:
                         particles.velocities[pid] += dtime * N * (node_state.internal_force[idn] + node_state.external_force[idn]) / node_state.mass[idn]
                         particles.positions[pid]  += dtime * N * node_state.momentum[idn] / node_state.mass[idn]
@@ -371,21 +377,15 @@ while True:
                     d_new += N * d_grid_new[idn]
                     a_new += N * a_grid_new[idn]
 
-                d_old = particles.phase[pid]
-                a_old = alpha_p[pid]
                 d_new = min(max(d_new, 0.0), 1.0)
                 a_new = min(max(a_new, 0.0), 1.0)
-                d_new = max(d_old, d_new)
-                a_new = max(a_old, a_new)
+                d_new = max(particles.phase[pid], d_new)
+                a_new = max(alpha_p[pid],         a_new)
                 particles.phase[pid] = d_new
                 alpha_p[pid]         = a_new
 
-                # Viscous dissipation from the CLAMPED increments.
-                V0 = particles.initial_volume[pid]
-                visc_inc += V0 * (
-                    eta_d * (d_new - d_old)**2 + eta_alpha * (a_new - a_old)**2
-                ) / dtime
-
+                # lpx, lpy are NOT updated from F: uGIMP keeps the particle
+                # domain at its seeded value for the whole run.
                 F = (I_mat + Lp * dtime) @ particles.deformation_gradient[pid].reshape(2, 2)
                 particles.deformation_gradient[pid] = F.reshape(4)
                 particles.volume[pid]               = np.linalg.det(F) * particles.initial_volume[pid]
@@ -405,16 +405,9 @@ while True:
                 k += 0.5 * (particles.velocities[pid, 0]**2 + particles.velocities[pid, 1]**2) * particles.mass[pid]
                 u += 0.5 * particles.volume[pid] * particles.stress[pid] @ particles.strain[pid]
 
-                # Budget elastic energy: same integrand as u but on V0.
-                E_el += 0.5 * V0 * float(particles.stress[pid] @ particles.strain[pid])
-
-        E_visc_total += visc_inc
-
         ta.append(t); ka.append(k); sa.append(u)
         dda.append(float(np.max(particles.phase)))
         aa.append(float(np.max(alpha_p)))
-        ea.append(E_el);  fda.append(E_crack_d);  faa.append(E_crack_a)
-        va.append(E_visc_total);  wa.append(W_ext_total)
 
         if istep % vtk_interval == 0:
             fname = write_particles_vtp_aniso(
@@ -436,12 +429,8 @@ while True:
     print(f"simulation.pvd updated  ({len(vtk_entries)} frames total)")
 
     _save_checkpoint(CHECKPOINT_FILE, pCount, particles, alpha_p, neumann_traction_y, params,
-                     t, istep_start, ta, ka, sa, dda, aa,
-                     ea, fda, faa, va, wa, vtk_entries)
+                     t, istep_start, ta, ka, sa, dda, aa, vtk_entries)
     print(f"Checkpoint saved  (next batch starts at step {istep_start})")
-
-    print(f"  Energy [J/m]:  E_el = {ea[-1]:.4e}  |  E_crack = {fda[-1]+faa[-1]:.4e}"
-          f"  |  E_visc = {va[-1]:.4e}  |  W_ext = {wa[-1]:.4e}")
 
     ans = _input_with_timeout(
         f"\nContinue for {nsteps} more steps? [y/N]  (auto-continues in 10 s): ",
@@ -450,10 +439,3 @@ while True:
     if ans not in ('y', 'yes'):
         print("Stopping.")
         break
-
-
-# %%  ----- Post-processing -----
-# All figures live in `plot_energy_budget.py`, which reads the checkpoint written
-# at the end of each batch above -- including the full series carried over from
-# every earlier batch:
-#     python plot_energy_budget.py

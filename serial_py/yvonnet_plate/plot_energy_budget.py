@@ -17,12 +17,22 @@
 #  -----
 #      python plot_energy_budget.py                       # default checkpoint
 #      python plot_energy_budget.py path/to/checkpoint.npz
-#      python plot_energy_budget.py --save figs           # write PNGs, no window
+#      python plot_energy_budget.py --save figures        # write PNGs, no window
 #
 #  Or open it in the VS Code interactive window / Spyder and run the cells.
 #
 #  Energies are per unit out-of-plane thickness [J/m]; time is plotted in us.
 # =============================================================================
+
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
 
 import os
 import sys
@@ -31,7 +41,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-DEFAULT_CHECKPOINT = os.path.join('vtk_output_Yvonnet', 'checkpoint.npz')
+DEFAULT_CHECKPOINT = os.path.join('results/vtk_output_Yvonnet', 'checkpoint.npz')
 
 # Series the energy budget needs.  A checkpoint written before the budget
 # existed cannot be back-filled: the cumulative terms depend on a history that
@@ -214,7 +224,7 @@ def main(argv):
     save_dir = None
     if '--save' in argv:
         i = argv.index('--save')
-        save_dir = argv[i + 1] if len(argv) > i + 1 else 'figs'
+        save_dir = argv[i + 1] if len(argv) > i + 1 else 'figures/figs'
         argv = argv[:i] + argv[i + 2:]
 
     path = argv[0] if argv else DEFAULT_CHECKPOINT

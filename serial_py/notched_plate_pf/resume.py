@@ -1,6 +1,6 @@
 # %%
 # =============================================================================
-#  resume.py  --  Continue a USL-MPM-PF run from vtk_output/checkpoint.npz
+#  resume.py  --  Continue a USL-MPM-PF run from results/vtk_output/checkpoint.npz
 #
 #  Usage:
 #      python resume.py                     # runs PF_NSTEPS steps per batch (default 4)
@@ -9,6 +9,16 @@
 #  After each batch the script saves the checkpoint + PVD and asks whether to
 #  continue.  Answer 'y' to run another batch, anything else to stop.
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import os
 import msvcrt
 import time
@@ -24,7 +34,7 @@ from src.phasefield import PhaseFieldModel, elastic_energy_density
 
 np.set_printoptions(precision=3, suppress=True)
 
-CHECKPOINT_FILE = os.path.join('vtk_output', 'checkpoint.npz')
+CHECKPOINT_FILE = os.path.join('results/vtk_output', 'checkpoint.npz')
 
 if not os.path.exists(CHECKPOINT_FILE):
     raise FileNotFoundError(
@@ -184,7 +194,7 @@ print(f"Batch size:        {nsteps} steps")
 # %%  ----- Interactive batch loop -----
 tol            = 1e-20
 tol_phi        = 1e-30
-vtk_output_dir = 'vtk_output'
+vtk_output_dir = 'results/vtk_output'
 vtk_interval   = 10
 
 I_mat   = np.eye(2)

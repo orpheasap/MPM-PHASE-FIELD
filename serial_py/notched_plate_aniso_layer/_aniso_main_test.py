@@ -1,3 +1,13 @@
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import os
 import numpy as np
 import shutil
@@ -57,8 +67,8 @@ dt_d_crit=eta_d*h_e**2/(2*ndim*gc_d*ell_d); dt_a_crit=eta_alpha*h_e**2/(2*ndim*g
 CFL=float(os.environ.get("PF_CFL","0.5")); dtime=CFL*min(dt_u,dt_d_crit,dt_a_crit)
 nsteps=int(os.environ.get("PF_NSTEPS","4"))
 print(f"dt_u={dt_u:.4e} dt_d={dt_d_crit:.4e} dt_a={dt_a_crit:.4e} eta_d={eta_d:.3e} eta_a={eta_alpha:.3e}")
-shutil.rmtree('vtk_output_aniso',ignore_errors=True)
-tol=1e-24; tol_pm=1e-30; vtk_dir='vtk_output_aniso'; vtk_interval=1
+shutil.rmtree('results/vtk_output_aniso',ignore_errors=True)
+tol=1e-24; tol_pm=1e-30; vtk_dir='results/vtk_output_aniso'; vtk_interval=1
 ta,ka,sa,dda,aa=[],[],[],[],[]; vtk_entries=[]; I_mat=np.eye(2); mpoints=particles.mpoints; t=0.0
 alpha_grid=np.zeros(mesh.nodeCount); alpha_num=np.zeros(mesh.nodeCount); F_alpha=np.zeros(mesh.nodeCount)
 for istep in range(nsteps):

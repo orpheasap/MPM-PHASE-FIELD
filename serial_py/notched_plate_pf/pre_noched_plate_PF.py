@@ -18,6 +18,16 @@
 #  Phase-field parameters for this problem:
 #      ell = 0.25 mm,  Gc = 3e-3 N/mm,  eta = 1e-9 MPa*s   (AT2 model)
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import os
 import numpy as np
 import matplotlib.pyplot as plt
@@ -222,13 +232,13 @@ print(f"dtime (safety {CFL}):    {dtime:.4e} s")
 print(f"Total time:            {time:.4e} s  ({time*1e6:.3f} us)")
 print(f"Number of steps:       {nsteps}")
 
-shutil.rmtree('vtk_output', ignore_errors=True)
+shutil.rmtree('results/vtk_output', ignore_errors=True)
 
 
 # %%  ----- Main USL-MPM-PF Loop -----
 tol            = 1e-20           # zero-mass guard [tonne]
 tol_phi        = 1e-30           # zero pseudo-mass guard [mm^2]
-vtk_output_dir = 'vtk_output'
+vtk_output_dir = 'results/vtk_output'
 vtk_interval   = 1
 
 ta, ka, sa, da = [], [], [], []   # time, kinetic, strain, max-damage histories

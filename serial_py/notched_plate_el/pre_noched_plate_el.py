@@ -1,4 +1,14 @@
 # %%
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -186,12 +196,12 @@ print(f"dtime (CFL 0.5):     {dtime:.4e} s")
 print(f"Total time:          {time:.4e} s  ({time*1e6:.2f} μs)")
 print(f"Number of steps:     {nsteps}")
 
-shutil.rmtree('vtk_output', ignore_errors=True)
+shutil.rmtree('results/vtk_output', ignore_errors=True)
 
 
 # %%  ----- Main MPM Loop -----
 tol            = 1e-20           # zero-mass guard [tonne]
-vtk_output_dir = 'vtk_output'
+vtk_output_dir = 'results/vtk_output'
 vtk_interval   = 2#max(1, nsteps // 100)   # ~100 output frames
 
 ta, ka, sa  = [], [], []

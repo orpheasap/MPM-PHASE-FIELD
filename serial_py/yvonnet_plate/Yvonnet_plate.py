@@ -69,6 +69,16 @@
 #       come from the END of it, so every row mixes t and t+dt by one step.
 #  A few percent drift is healthy; tens of percent means a term is wrong.
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import os
 import numpy as np
 import shutil
@@ -259,7 +269,7 @@ print(f"Ordering: dt_alpha_crit < dt_d_crit = dt_u ?  {dt_alpha_crit < dt_d_crit
 print(f"dtime (SF = {CFL}):         {dtime:.4e} s")
 print(f"Total time:                {tfinal:.4e} s,  steps = {nsteps}")
 
-shutil.rmtree('vtk_output_Yvonnet', ignore_errors=True)
+shutil.rmtree('results/vtk_output_Yvonnet', ignore_errors=True)
 
 
 # %%
@@ -268,7 +278,7 @@ shutil.rmtree('vtk_output_Yvonnet', ignore_errors=True)
 # =============================================================================
 tol         = 1e-24            # zero-mass guard [kg]
 tol_pm      = 1e-30            # zero pseudo-mass guard [m^2]
-vtk_dir     = 'vtk_output_Yvonnet'
+vtk_dir     = 'results/vtk_output_Yvonnet'
 vtk_interval = 50
 
 ta, ka, sa, dda, aa = [], [], [], [], []   # time, kinetic, strain, max d, max alpha

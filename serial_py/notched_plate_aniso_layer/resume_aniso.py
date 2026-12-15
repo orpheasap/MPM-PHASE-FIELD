@@ -1,7 +1,7 @@
 # %%
 # =============================================================================
 #  resume_aniso.py  --  Continue a two-field ANISOTROPIC USL-MPM-PF run from
-#                       vtk_output_aniso/checkpoint.npz
+#                       results/vtk_output_aniso/checkpoint.npz
 #
 #  Companion to `pre_noched_plate_PF_aniso_layer.py` (theory:
 #  aniso_layer_PF_MPM_explicit.tex).  Same role as `resume.py` but for the
@@ -14,6 +14,16 @@
 #  After each batch the script saves the checkpoint + PVD and asks whether to
 #  continue.  Press 'y' (or wait 10 s) to run another batch; anything else stops.
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import os
 import msvcrt
 import time
@@ -28,7 +38,7 @@ from src.vtk_export import write_pvd, write_particles_vtp_aniso
 
 np.set_printoptions(precision=4, suppress=True)
 
-CHECKPOINT_FILE = os.path.join('vtk_output_aniso', 'checkpoint.npz')
+CHECKPOINT_FILE = os.path.join('results/vtk_output_aniso', 'checkpoint.npz')
 
 if not os.path.exists(CHECKPOINT_FILE):
     raise FileNotFoundError(
@@ -260,7 +270,7 @@ print(f"dtime (SF {CFL}): {dtime:.4e} s,  batch size: {nsteps} steps")
 # %%  ----- Interactive batch loop -----
 tol      = 1e-24
 tol_pm   = 1e-30
-vtk_dir  = 'vtk_output_aniso'
+vtk_dir  = 'results/vtk_output_aniso'
 vtk_interval = int(os.environ.get("PF_VTK_INTERVAL", "10"))
 
 I_mat   = np.eye(2)
