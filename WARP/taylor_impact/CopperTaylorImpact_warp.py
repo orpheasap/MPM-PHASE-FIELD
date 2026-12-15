@@ -1,4 +1,14 @@
 # %%
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -130,7 +140,7 @@ print(f"Total time:  {time*1e6:.1f} μs  ({nsteps} steps)")
 print(f"Wave traversal time: {L_bar/material.wave_speed*1e6:.2f} μs")
 print(f"Expected contact time 2L/c_bar: {t_contact*1e6:.2f} μs  (c_bar = {c_bar:.0f} m/s)")
 
-shutil.rmtree('vtk_output_warp', ignore_errors=True)
+shutil.rmtree('results/vtk_output_warp', ignore_errors=True)
 
 # %%
 solver_results = run_warp_solver(
@@ -140,14 +150,14 @@ solver_results = run_warp_solver(
     dtime=dtime,
     time=time,
     alpha=0.99,
-    vtk_output_dir='vtk_output_warp',
+    vtk_output_dir='results/vtk_output_warp',
     vtk_interval=10,
     track_pids=[pid_topleft, pid_botleft],
     lp0=lp0,
 )
 
 print_section("Solver Complete")
-pvd_path = write_pvd('vtk_output_warp', solver_results['vtk_entries'])
+pvd_path = write_pvd('results/vtk_output_warp', solver_results['vtk_entries'])
 print(f"VTK steps saved: {len(solver_results['vtk_entries'])}  →  {pvd_path}")
 print(f"Time loop: {solver_results['wall_time']:.3f} s for {solver_results['nsteps']} steps "
       f"({solver_results['wall_time']/solver_results['nsteps']*1e3:.2f} ms/step, incl. output)")
@@ -160,21 +170,21 @@ tl_disp_y = track_pos[pid_topleft][:, 1] - p0[pid_topleft, 1]
 bl_disp_x = track_pos[pid_botleft][:, 0] - p0[pid_botleft, 0]
 bl_disp_y = track_pos[pid_botleft][:, 1] - p0[pid_botleft, 1]
 
-np.savetxt('particle_history_warp.csv',
+np.savetxt('results/particle_history_warp.csv',
            np.column_stack([track_times * 1e6, tl_disp_y * 1e3, bl_disp_x * 1e3, bl_disp_y * 1e3]),
            header='time_us,tl_disp_y_mm,bl_disp_x_mm,bl_disp_y_mm',
            delimiter=',', comments='')
-print(f"Particle history saved → particle_history_warp.csv  ({len(track_times)} snapshots)")
+print(f"Particle history saved → results/particle_history_warp.csv  ({len(track_times)} snapshots)")
 print(f"  top-left  pid={pid_topleft}  x0={p0[pid_topleft, 0]*1e3:.3f} mm  y0={p0[pid_topleft, 1]*1e3:.3f} mm")
 print(f"  bot-left  pid={pid_botleft}  x0={p0[pid_botleft, 0]*1e3:.3f} mm  y0={p0[pid_botleft, 1]*1e3:.3f} mm")
 
 e_times = solver_results['energy_times']
 E_kin, E_el, E_tot = solver_results['kinetic'], solver_results['elastic'], solver_results['total']
-np.savetxt('energy_history_warp.csv',
+np.savetxt('results/energy_history_warp.csv',
            np.column_stack([e_times * 1e6, E_kin, E_el, E_tot]),
            header='time_us,kinetic_J_per_m,elastic_J_per_m,total_J_per_m',
            delimiter=',', comments='')
-print(f"Energy history saved → energy_history_warp.csv  ({len(e_times)} snapshots)")
+print(f"Energy history saved → results/energy_history_warp.csv  ({len(e_times)} snapshots)")
 
 rebound_velocity = particles.velocities[:, 1].mean()
 print(f"Mean rebound velocity: {rebound_velocity:.2f} m/s")

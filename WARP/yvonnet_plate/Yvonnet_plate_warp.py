@@ -34,6 +34,16 @@
 #      K + E_el + E_d + E_a + E_visc  vs  W_ext,  a drift diagnostic.
 #  E_d and E_a come from the start of the step, the other terms from the end.
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -255,7 +265,7 @@ dt_alpha_crit = eta_alpha * h**2 / (2.0 * ndim * gc_alpha * ell_alpha * (1.0 + x
 dtime  = CFL * min(dt_u, dt_d_crit, dt_alpha_crit)
 time   = 30e-6                                       # s   (20 us)
 nsteps = int(np.floor(time / dtime))
-vtk_output_dir = 'vtk_output_Yvonnet_warp'
+vtk_output_dir = 'results/vtk_output_Yvonnet_warp'
 vtk_interval   = 50
 
 print_section("Solver Parameters (three-way CFL)")
@@ -313,11 +323,11 @@ W_ext   = solver_results['w_ext']
 miss    = solver_results['miss']
 with np.errstate(divide='ignore', invalid='ignore'):
     miss_pct = np.where(W_ext > 0, 100.0 * miss / W_ext, np.nan)
-np.savetxt('energy_history_Yvonnet_warp.csv',
+np.savetxt('results/energy_history_Yvonnet_warp.csv',
            np.column_stack([e_times * 1e6, K, U, G_d, G_a, D_visc, W_ext, miss, miss_pct]),
            header='time_us,K,U,Gamma_d,Gamma_alpha,D_visc,W_ext,miss,miss_pct_of_w_ext',
            delimiter=',', comments='')
-print(f"Energy history saved -> energy_history_Yvonnet_warp.csv  ({len(e_times)} snapshots)")
+print(f"Energy history saved -> results/energy_history_Yvonnet_warp.csv  ({len(e_times)} snapshots)")
 
 
 # ----- Post-processing: energy budget -----

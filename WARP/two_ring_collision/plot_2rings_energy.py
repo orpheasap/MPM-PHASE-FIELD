@@ -1,15 +1,25 @@
 # %%
 # Energy history of the two-ring collision: kinetic, elastic and total energy against time.
 #
-# Reads `energy_history_contact.csv`, written by `2RingCollision.py`. Run it from WARP/ after the
+# Reads `results/energy_history_contact.csv`, written by `2RingCollision.py`. Run it after the
 # driver:   python plot_2rings_energy.py
-# It writes `energy_history_contact.png` and then shows the figure.
+# It writes `figures/energy_history_contact.png` and then shows the figure.
 # Energies are per unit out-of-plane thickness (J/m); time is plotted in ms.
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 
-CSV = 'energy_history_contact.csv'
-PNG = 'energy_history_contact.png'
+CSV = 'results/energy_history_contact.csv'
+PNG = 'figures/energy_history_contact.png'
 
 data = np.genfromtxt(CSV, delimiter=',', names=True)
 t_ms  = data['time_us'] * 1e-3

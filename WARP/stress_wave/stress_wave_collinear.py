@@ -6,6 +6,16 @@
 #     sigma_1 - sigma_2 = 2R = sqrt(4 tau_xy^2 + (sigma_x - sigma_y)^2).
 # SI units, plane strain, linear elastic (small strain), cpGIMP, FLIP/PIC blend, frictionless
 # multi-body grid contact, no walls. t = 0 is the moment of impact (striker touching disk 4).
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -138,7 +148,7 @@ print(f"End time:    {t_end*1e6:.1f} us  ({nsteps} steps)")
 print(f"Disk P-wave travel by t_end: {disk_mat.wave_speed * t_end / mm:.0f} mm "
       f"(chain length {2 * R * n_disks / mm:.0f} mm)")
 
-out_dir = 'vtk_output_stress_wave'
+out_dir = 'results/vtk_output_stress_wave'
 shutil.rmtree(out_dir, ignore_errors=True)
 
 # %%
@@ -197,6 +207,6 @@ ax.scatter(xp[disks, 0] / mm, xp[disks, 1] / mm, c=sigma_f[disks], cmap='gray',
            vmin=0.0, vmax=1.0, s=s_mark, marker='s', linewidths=0, rasterized=True)
 ax.scatter(xp[~disks, 0] / mm, xp[~disks, 1] / mm, c='0.6', s=s_mark, marker='s',
            linewidths=0, rasterized=True)
-fig.savefig('stress_wave_collinear_fringes.png', dpi=300)
-print("Fringe plot saved → stress_wave_collinear_fringes.png")
+fig.savefig('figures/stress_wave_collinear_fringes.png', dpi=300)
+print("Fringe plot saved → figures/stress_wave_collinear_fringes.png")
 plt.show()

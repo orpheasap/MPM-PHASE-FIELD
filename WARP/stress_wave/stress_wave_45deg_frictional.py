@@ -6,6 +6,16 @@
 #     sigma_f = 1 - sin^2(k_f (sigma_1 - sigma_2)),  k_f = pi / 0.07 GPa.
 # SI units, plane strain, linear elastic (small strain), cpGIMP, FLIP/PIC blend. The box (left,
 # bottom and top walls, open on the right) is one static rigid body. t = 0 is the impact.
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -160,7 +170,7 @@ print(f"CFL dt:      {dtcrit:.3e} s")
 print(f"Using dt:    {dtime:.3e} s  (CFL × {dtime/dtcrit:.3f})")
 print(f"End time:    {t_end*1e6:.1f} us  ({nsteps} steps)")
 
-out_dir = 'vtk_output_stress_wave_45deg'
+out_dir = 'results/vtk_output_stress_wave_45deg'
 shutil.rmtree(out_dir, ignore_errors=True)
 
 # %%
@@ -231,6 +241,6 @@ for b, colour in [(b_striker, '0.6'), (b_box, 'k')]:
     sel = body_id == b
     ax.scatter(xp[sel, 0] / mm, xp[sel, 1] / mm, c=colour, s=s_mark, marker='s',
                linewidths=0, rasterized=True)
-fig.savefig('stress_wave_45deg_frictional_fringes.png', dpi=300)
-print("Fringe plot saved → stress_wave_45deg_frictional_fringes.png")
+fig.savefig('figures/stress_wave_45deg_frictional_fringes.png', dpi=300)
+print("Fringe plot saved → figures/stress_wave_45deg_frictional_fringes.png")
 plt.show()

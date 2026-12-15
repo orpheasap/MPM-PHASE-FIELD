@@ -24,6 +24,16 @@
 #               same in both series.
 #   'tangent' — the sphere starts tangent to the top face and delta is its geometric
 #               penetration (travel), so the early start shows up as extra force.
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import shutil
 
 import matplotlib.pyplot as plt
@@ -148,7 +158,7 @@ def run_case(series, dx, gap_cells):
 
     out_dir = None
     if np.isclose(dx, VTK_DX):
-        out_dir = f'vtk_output_sphere_axisym/{name}'
+        out_dir = f'results/vtk_output_sphere_axisym/{name}'
         shutil.rmtree(out_dir, ignore_errors=True)
     res = run_warp_axisym_contact_solver(
         mesh=mesh, particles=particles, body_id=body_id, n_bodies=2,
@@ -189,7 +199,7 @@ def run_case(series, dx, gap_cells):
     m = int(np.argmax(diff))
     e = diff[m] / f_h[m]
 
-    csv = f'sphere_indentation_axisym_{name}.csv'
+    csv = f'results/sphere_indentation_axisym_{name}.csv'
     np.savetxt(csv, np.column_stack([t, delta, f_c, f_b, f_h, rel]), delimiter=',',
                header='t_s,delta_m,F_contact_N,F_roller_N,F_hertz_N,rel_err', comments='')
     print(f"History → {csv}")
@@ -261,6 +271,6 @@ ax2.set_xlabel('cell size Δr (µm)'); ax2.set_ylabel('e, Eq. 4.2 (%)')
 ax2.set_title('Error vs cell size (grey: 5 %)')
 ax2.legend(frameon=False)
 fig.tight_layout()
-fig.savefig('sphere_indentation_axisym.png', dpi=200)
-print("Plot saved → sphere_indentation_axisym.png")
+fig.savefig('figures/sphere_indentation_axisym.png', dpi=200)
+print("Plot saved → figures/sphere_indentation_axisym.png")
 plt.show()

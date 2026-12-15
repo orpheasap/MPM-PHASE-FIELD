@@ -3,6 +3,16 @@
 # multi-body grid contact and bouncing apart. Geometry: ../temp/2rings_geometry.md; contact:
 # ../temp/frictionless_contact_formulation.md (USL, Steps A-E). SI units, plane strain,
 # compressible neo-Hookean, cpGIMP, FLIP/PIC blend, no walls.
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -128,7 +138,7 @@ print(f"Using dt:    {dtime:.3e} s  (CFL × 0.5)")
 print(f"Total time:  {time*1e3:.3f} ms  ({int(np.floor(time / dtime))} steps)")
 print(f"Surfaces touch (no contact) at t = gap / 2v₀ = {t_touch*1e3:.3f} ms")
 
-out_dir = 'vtk_output_2rings'
+out_dir = 'results/vtk_output_2rings'
 shutil.rmtree(out_dir, ignore_errors=True)
 
 # %%
@@ -158,7 +168,7 @@ e_times = solver_results['energy_times']
 E_kin, E_el, E_tot = solver_results['kinetic'], solver_results['elastic'], solver_results['total']
 Ek_b, Ee_b, Et_b = (solver_results['kinetic_per_body'], solver_results['elastic_per_body'],
                     solver_results['total_per_body'])
-np.savetxt('energy_history_contact.csv',
+np.savetxt('results/energy_history_contact.csv',
            np.column_stack([e_times * 1e6, E_kin, E_el, E_tot,
                             Ek_b[:, 0], Ee_b[:, 0], Et_b[:, 0],
                             Ek_b[:, 1], Ee_b[:, 1], Et_b[:, 1]]),
@@ -166,17 +176,17 @@ np.savetxt('energy_history_contact.csv',
                   'kinetic_body0,elastic_body0,total_body0,'
                   'kinetic_body1,elastic_body1,total_body1',
            delimiter=',', comments='')
-print(f"Energy history saved → energy_history_contact.csv  ({len(e_times)} snapshots)")
+print(f"Energy history saved → results/energy_history_contact.csv  ({len(e_times)} snapshots)")
 
 # x-component of the momentum removed from body 0 at contact nodes per unit time (N/m):
 # positive while the left ring is pushed back by the right one.
 c_times = solver_results['contact_times']
 F_c     = solver_results['contact_force'][:, 0]
-np.savetxt('contact_force_history.csv',
+np.savetxt('results/contact_force_history.csv',
            np.column_stack([c_times * 1e6, F_c]),
            header='time_us,contact_force_body0_N_per_m',
            delimiter=',', comments='')
-print(f"Contact force history saved → contact_force_history.csv  ({len(c_times)} steps)")
+print(f"Contact force history saved → results/contact_force_history.csv  ({len(c_times)} steps)")
 
 nonzero = np.nonzero(np.abs(F_c) > 0.0)[0]
 if nonzero.size:

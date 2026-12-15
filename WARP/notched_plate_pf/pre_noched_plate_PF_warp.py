@@ -15,6 +15,16 @@
 #  Phase-field parameters for this problem:
 #      ell = 0.25 mm,  Gc = 3e-3 N/mm,  eta = 1e-9 MPa*s   (AT2 model)
 # =============================================================================
+# --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
+#     and make this case folder the working directory so outputs land here from wherever it is run.
+import os, sys
+_CASE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(_CASE_DIR))
+os.chdir(_CASE_DIR)
+os.makedirs('results', exist_ok=True)
+os.makedirs('figures', exist_ok=True)
+# ---------------------------------------------------------------------------------------------------
+
 import numpy as np
 import matplotlib.pyplot as plt
 import shutil
@@ -195,7 +205,7 @@ CFL      = 0.5                                         # safety factor
 dtime    = CFL * min(dt_cfl, dt_pf)
 time     = 60e-6                                       # s   (60 us)
 nsteps   = int(np.floor(time / dtime))
-vtk_output_dir = 'vtk_output_PF_warp'
+vtk_output_dir = 'results/vtk_output_PF_warp'
 vtk_interval   = 50
 
 print_section("Solver Parameters")
@@ -244,17 +254,17 @@ W_ext   = solver_results['w_ext']
 miss    = solver_results['miss']
 with np.errstate(divide='ignore', invalid='ignore'):
     miss_pct = np.where(W_ext > 0, 100.0 * miss / W_ext, np.nan)
-np.savetxt('energy_history_PF_warp.csv',
+np.savetxt('results/energy_history_PF_warp.csv',
            np.column_stack([e_times * 1e6, K, U, G_bulk, D_visc, W_ext, miss, miss_pct]),
            header='time_us,kinetic_Nmm,elastic_Nmm,crack_bulk_Nmm,visc_Nmm,w_ext_Nmm,miss_Nmm,miss_pct_of_w_ext',
            delimiter=',', comments='')
-print(f"Energy history saved -> energy_history_PF_warp.csv  ({len(e_times)} snapshots)")
+print(f"Energy history saved -> results/energy_history_PF_warp.csv  ({len(e_times)} snapshots)")
 
 tip_x = solver_results['tip_x']
-np.savetxt('crack_tip_PF_warp.csv',
+np.savetxt('results/crack_tip_PF_warp.csv',
            np.column_stack([solver_results['tip_times'] * 1e6, tip_x, solver_results['tip_phi_max']]),
            header='time_us,x_tip_mm,phi_max', delimiter=',', comments='')
-print(f"Crack-tip history saved -> crack_tip_PF_warp.csv  ({len(tip_x)} snapshots)")
+print(f"Crack-tip history saved -> results/crack_tip_PF_warp.csv  ({len(tip_x)} snapshots)")
 
 
 # ----- Post-processing: energy budget -----
