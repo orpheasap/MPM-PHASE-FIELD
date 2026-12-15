@@ -208,3 +208,30 @@ def write_particles_vtp_fringe(xp, sigma, body_id, fringe_value, step, t, out_di
     fname = f"particles_{step:05d}.vtp"
     cloud.save(os.path.join(out_dir, fname))
     return fname
+
+
+def write_particles_vtp_axisym(xp, vp, sigma, body_id, step, t, out_dir):
+    """Write one .vtp file for an axisymmetric (r, z) Warp step (added 2026-12-13).
+
+    xp, vp: (n, 2) positions and velocities in (r, z), written as (x, y) = (r, z).
+    sigma: (n, 3, 3) Cauchy stress with [0, 0] = rr, [1, 1] = zz, [0, 1] = rz, [2, 2] = hoop.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+
+    pts   = np.column_stack([xp, np.zeros(len(xp))])
+    cloud = pv.PolyData(pts)
+
+    sigma = np.asarray(sigma, dtype=np.float64)
+    p   = -np.trace(sigma, axis1=1, axis2=2) / 3.0
+    dev = sigma + p[:, None, None] * np.eye(3)
+    cloud["velocity"]     = np.column_stack([vp, np.zeros(len(vp))])
+    cloud["sigma_rr"]     = sigma[:, 0, 0]
+    cloud["sigma_zz"]     = sigma[:, 1, 1]
+    cloud["sigma_rz"]     = sigma[:, 0, 1]
+    cloud["sigma_hoop"]   = sigma[:, 2, 2]
+    cloud["von_mises"]    = np.sqrt(1.5 * np.sum(dev * dev, axis=(1, 2)))
+    cloud["body_id"]      = np.asarray(body_id, dtype=np.int32)
+
+    fname = f"particles_{step:05d}.vtp"
+    cloud.save(os.path.join(out_dir, fname))
+    return fname

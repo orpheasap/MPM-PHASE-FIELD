@@ -5,10 +5,13 @@
 The repo holds two self-contained sub-projects, each with its own backbone (`src/`), drivers,
 tests, `CLAUDE.md` and `README.md`:
 
-- **`serial_py/`** — the serial numpy MPM project, and the reference every GPU result is checked
-  against. Rules in `serial_py/CLAUDE.md`; read it before touching anything under `serial_py/`.
-- **`WARP/`** — the GPU (NVIDIA Warp) staging ground. Rules in `WARP/CLAUDE.md`; read it before
-  touching anything under `WARP/`. See `docs/adr/0001-warp-is-a-gpu-staging-ground.md`.
+- **`serial_py/`** — the serial numpy MPM project: runnable and frozen, no longer extended to
+  mirror WARP. Rules in `serial_py/CLAUDE.md`; read it before touching anything under `serial_py/`.
+- **`WARP/`** — the GPU (NVIDIA Warp) project and the main line of development. Its results are
+  checked against analytic or published references, not against `serial_py/`. Rules in
+  `WARP/CLAUDE.md`; read it before touching anything under `WARP/`. See
+  `docs/adr/0001-warp-is-a-gpu-staging-ground.md` and
+  `docs/adr/0002-warp-results-are-checked-against-analytic-and-published-references.md`.
 
 Neither imports from the other: `serial_py/` never imports from `WARP/`, and `WARP/` never imports
 from `serial_py/src/` (a helper it needs is copied into `WARP/src/`). Both sub-projects use the

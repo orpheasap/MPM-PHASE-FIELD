@@ -2,8 +2,9 @@
 
 The GPU staging ground of the MPM phase-field project. Explicit MPM kernels are written in
 [NVIDIA Warp](https://nvidia.github.io/warp/) and grown here step by step, aiming at a Warp port
-of the anisotropic phase-field plate. The serial numpy project in `../serial_py/` stays the
-reference that every Warp result is checked against.
+of the anisotropic phase-field plate. Each driver is checked against an analytic or published
+reference named in its header (`../docs/adr/0002-...`); the serial numpy project in
+`../serial_py/` is no longer the reference.
 
 ## Drivers
 
@@ -13,6 +14,7 @@ reference that every Warp result is checked against.
 | `2RingCollision.py` | Warp (`src/warp_*.py`) | Two neo-Hookean elastic rings colliding at ±30 m/s, frictionless multi-body grid contact, USL with FLIP/PIC blend, cpGIMP basis, no walls. |
 | `stress_wave_collinear.py` | Warp (`src/warp_*.py`) | Four collinear linear elastic disks (r = 50 mm) struck by a thin striker at 5.6 m/s, frictionless grid contact; isochromatic fringes at t = 65.9 μs (after Kakouris et al. 2024 / de Vaucorbeil & Nguyen 2021). |
 | `stress_wave_45deg_frictional.py` | Warp (`src/warp_*.py`) | Five disks (r = 50 mm) packed at 45° in a rigid box, bottom-right disk struck by a thin striker at 5.6 m/s; Coulomb friction μ = 0.5 between bodies, frictionless box (static rigid body); isochromatic fringes at t = 65.9 μs. |
+| `sphere_indentation_axisym.py` | Warp (`src/warp_*.py`) | Rigid sphere (d = 0.4 mm) pressed 0–12 µm into an elastic copper cylinder, axisymmetric uGIMP (Nairn & Guilkey 2015), frictionless grid contact against a moving rigid body; contact force vs the analytic Hertz force at cells of 10, 5 and 2.5 µm. |
 
 Run from this directory, in the `pepaenv` env:
 

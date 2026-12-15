@@ -87,6 +87,17 @@ tests compare with tolerances, never with equality.
   contact forces dissipate is summed per step on the device), `g2p_bodies_rigid` (skips rigid
   particles), and the `run_warp_contact_solver_friction` time loop (linear elastic bodies, fringe
   VTK output).
+- `warp_gimp_axisym.py` — axisymmetric uGIMP after Nairn & Guilkey (2015), transcribed as
+  written: `ugimp_planar_1d`, `ugimp_axisym_r` (S_r, dS_r and T_r = S_planar / r_p, with the
+  truncated domain at the axis), `axisym_stencil_origin` (clamped to the axis column) and
+  `axisym_ugimp_stencil` (all 3 + 3 nodes in one `vec15`). Domains keep their seeded size.
+- `warp_usl_contact_axisym.py` — axisymmetric (r, z) USL with frictionless grid contact against
+  moving rigid bodies: `p2g_axisym` (per-radian mass, hoop term σ_θθ T_ip in the internal force),
+  `grid_update_contact_axisym` (rigid nodes take the prescribed velocity; axis v_r = 0 and a
+  roller row; per-step contact and roller forces × 2π on the device; relative mass and normal
+  thresholds, since per-radian masses are ~1e-12 kg), `g2p_axisym` (F₃₃ updated by the hoop
+  rate; rigid particles translate), and `run_warp_axisym_contact_solver`. The stress update is
+  `warp_usl_contact.stress_update_linear_elastic`, unchanged: with F₃₃ ≠ 1 it gives σ_θθ.
 - `phasefield.py` — host-side phase-field constants, copied from `serial_py/src/phasefield.py`.
 
 New capabilities arrive as new `warp_*.py` modules or new functions (after the freeze, see

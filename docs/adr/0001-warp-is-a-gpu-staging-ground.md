@@ -1,5 +1,8 @@
 # WARP is a GPU staging ground; the serial numpy project stays the reference
 
+> Superseded in part by ADR 0002 (2026-12-13): WARP results are now checked against analytic and
+> published references, not against `serial_py/`. The rest of this decision stands.
+
 The project is moving towards GPU-parallel simulation with NVIDIA Warp, ultimately to run the
 anisotropic phase-field plate. Rather than port the serial numpy backbone in place or let the Warp
 code replace it, the Warp work lives in a self-contained `WARP/` sub-project with its own backbone

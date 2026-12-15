@@ -1,9 +1,11 @@
 # WARP — GPU sub-project
 
 `WARP/` is where this project's MPM is grown on the GPU with NVIDIA Warp. The aim is a Warp port
-of the anisotropic phase-field plate; the elastic copper Taylor bar is the warm-up. The serial numpy
-project in `../serial_py/` is the reference every Warp result is checked against — see
-`../docs/adr/0001-warp-is-a-gpu-staging-ground.md`.
+of the anisotropic phase-field plate; the elastic copper Taylor bar is the warm-up. WARP is now the
+main line of development: each driver is checked against an analytic or published reference that
+it names in its header, not against `../serial_py/` — see
+`../docs/adr/0002-warp-results-are-checked-against-analytic-and-published-references.md`
+(superseding that part of `../docs/adr/0001-warp-is-a-gpu-staging-ground.md`).
 
 ## Project rules
 

@@ -133,10 +133,60 @@ _Avoid_: rigid particles, obstacle, boundary body
 _Not to be confused with_: rigid wall, which acts on a row of grid nodes and needs no body
 of its own.
 
+**Moving rigid body**:
+A rigid body whose motion is prescribed rather than fixed: it is driven along a given velocity
+history, whatever the other bodies do, and at its nodes the centre-of-mass velocity is that
+prescribed velocity. The force it takes to keep it on its path is the contact force the other
+bodies feel.
+_Avoid_: indenter body, driven body, kinematic body
+_Not to be confused with_: striker, which is deformable and only starts with a velocity.
+
+**Early-contact offset**:
+How much further a body would have to be pressed in, in the exact solution, to feel the force
+grid contact already gives it. Contact acts at every node two bodies share, roughly one cell
+before the surfaces touch, so the computed force runs ahead of the true one by about one cell of
+penetration, and the offset shrinks with the cell size. Measuring penetration from contact
+onset rather than from geometric touching leaves the offset out of the penetration.
+_Avoid_: contact gap, detection error
+
+**Contact onset**:
+The first step in which a contact force appears between two bodies. Because grid contact starts
+early, it comes slightly before the surfaces geometrically touch; penetration measured from it
+is the experimental convention, where zero is set at first contact.
+_Avoid_: first touch, impact time
+
 **Striker**:
 The body that delivers the impact to the others: it alone carries the initial velocity,
 while the bodies it strikes start at rest.
 _Avoid_: impactor, projectile, hammer
+
+### Axisymmetric model
+
+**Axisymmetric model**:
+A body of revolution loaded symmetrically about its axis, solved on one half-plane: the radius r
+across, the axis direction z up, the axis itself the left edge of the background grid. Nothing
+varies around the axis, so the third direction appears only as the hoop components of strain and
+stress.
+_Avoid_: 2.5-D, cylindrical model, r-z plane strain
+
+**Mass per radian**:
+The mass a particle stands for in an axisymmetric model: its density times its area times its
+distance from the axis, i.e. the mass of its ring of revolution divided by 2π. Every particle and
+nodal mass, volume, momentum and force in the axisymmetric model is per radian; a force on the
+whole body is 2π times it.
+_Avoid_: ring mass, mass per unit angle
+
+**Hoop strain**:
+The stretch of a ring of material around the axis: its radial displacement divided by its
+distance from the axis. It is the strain an axisymmetric body has that a plane body does not,
+and the hoop stress it produces pushes back on the radial motion.
+_Avoid_: circumferential strain, theta strain, out-of-plane strain
+
+**Hertz indentation**:
+A rigid sphere pressed into an elastic half-space without friction, whose contact force is known
+in closed form, growing with the penetration to the power three halves. It is the benchmark for
+how well grid contact predicts contact forces.
+_Avoid_: Hertzian test, sphere test, ball indentation
 
 ### Solution fields
 
