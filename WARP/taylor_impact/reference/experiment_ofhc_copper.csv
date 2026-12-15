@@ -1,0 +1,6 @@
+# OFHC copper Taylor bar, L0 = 25.4 mm, D0 = 7.6 mm, V0 = 190 m/s: measured final shape (mm).
+# Nguyen, de Vaucorbeil & Bordas, The Material Point Method, Springer 2023, Chapter 7.
+quantity,value_mm
+D,13.5
+W,10.1
+L,16.2

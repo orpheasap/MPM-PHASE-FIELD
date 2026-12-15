@@ -98,6 +98,19 @@ tests compare with tolerances, never with equality.
   thresholds, since per-radian masses are ~1e-12 kg), `g2p_axisym` (F₃₃ updated by the hoop
   rate; rigid particles translate), and `run_warp_axisym_contact_solver`. The stress update is
   `warp_usl_contact.stress_update_linear_elastic`, unchanged: with F₃₃ ≠ 1 it gives σ_θθ.
+- `warp_usl_ep_axisym.py` — axisymmetric (r, z) USL with a Johnson-Cook / Mie-Grüneisen
+  elastoplastic material (no damage, no temperature, Γ₀ = 0) striking static rigid bodies.
+  `JohnsonCookMaterial`, the `mie_gruneisen_mean_stress` and `johnson_cook_flow_stress`
+  `@wp.func`s, `p2g_axisym_ep` (as `p2g_axisym`, but the contact normal comes from the in-plane
+  mass, n̂ = Σ (m_p / r_p) ∇S: the per-radian Σ m_p ∇S of `p2g_axisym` tilts a flat surface's
+  normal toward the axis), `grid_update_contact_axisym_ep` (static rigid bodies, no roller, normal
+  with n_r = 0 on the axis column), `grid_update_contact_axisym_ep_friction` (the same with
+  Coulomb friction, `warp_usl_contact_friction.friction_correction`, μ_rigid against a rigid body;
+  per-step contact work × 2π on the device), `g2p_axisym_ep` (as `g2p_axisym`, also storing the 3×3
+  velocity gradient with L_θθ = v_r/r; rigid particles stay put), `stress_update_jc_axisym`
+  (full 3×3 hypoelastic update: SVD polar decomposition, radial return on
+  the rotation-free deviatoric stress, rotation back; per-step plastic work × 2π on the device),
+  and the `run_warp_axisym_ep_solver` / `run_warp_axisym_ep_solver_friction` time loops.
 - `phasefield.py` — host-side phase-field constants, copied from `serial_py/src/phasefield.py`.
 
 New capabilities arrive as new `warp_*.py` modules or new functions (after the freeze, see

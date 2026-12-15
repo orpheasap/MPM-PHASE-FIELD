@@ -235,3 +235,30 @@ def write_particles_vtp_axisym(xp, vp, sigma, body_id, step, t, out_dir):
     fname = f"particles_{step:05d}.vtp"
     cloud.save(os.path.join(out_dir, fname))
     return fname
+
+
+def write_particles_vtp_axisym_ep(xp, vp, sigma, eps_p, J, body_id, step, t, out_dir):
+    """Write one .vtp file for an axisymmetric (r, z) elastoplastic Warp step (added 2026-12-15).
+
+    xp, vp: (n, 2) positions and velocities in (r, z), written as (x, y) = (r, z).
+    sigma: (n, 3, 3) Cauchy stress with [0, 0] = rr, [1, 1] = zz, [0, 1] = rz, [2, 2] = hoop.
+    eps_p: (n,) equivalent plastic strain; J: (n,) volume ratio.
+    """
+    os.makedirs(out_dir, exist_ok=True)
+
+    pts   = np.column_stack([xp, np.zeros(len(xp))])
+    cloud = pv.PolyData(pts)
+
+    sigma = np.asarray(sigma, dtype=np.float64)
+    p   = -np.trace(sigma, axis1=1, axis2=2) / 3.0
+    dev = sigma + p[:, None, None] * np.eye(3)
+    cloud["velocity"]   = np.column_stack([vp, np.zeros(len(vp))])
+    cloud["von_mises"]  = np.sqrt(1.5 * np.sum(dev * dev, axis=(1, 2)))
+    cloud["pressure"]   = p
+    cloud["eps_p"]      = np.asarray(eps_p, dtype=np.float64)
+    cloud["J"]          = np.asarray(J, dtype=np.float64)
+    cloud["body_id"]    = np.asarray(body_id, dtype=np.int32)
+
+    fname = f"particles_{step:05d}.vtp"
+    cloud.save(os.path.join(out_dir, fname))
+    return fname

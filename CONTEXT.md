@@ -198,6 +198,25 @@ in closed form, growing with the penetration to the power three halves. It is th
 how well grid contact predicts contact forces.
 _Avoid_: Hertzian test, sphere test, ball indentation
 
+**Taylor impact**:
+A solid cylinder fired end-on at a flat rigid target, which it strikes and flattens against,
+mushrooming plastically at the struck end. The final shape of the bar is compared with
+experiment; it is the benchmark for elastoplastic flow at high strain rate.
+_Avoid_: Taylor test, Taylor bar test, rod impact
+
+**Anvil**:
+The flat rigid body a Taylor bar strikes. It is held still and wide enough that the bar never
+reaches its edge, so to the bar it is an endless flat target it can press into or lift off.
+_Avoid_: target, plate, base
+_Not to be confused with_: rigid wall, which acts on a row of grid nodes and is not a body.
+
+**Shape error**:
+The mean relative error of a Taylor impact's final shape against experiment: the average, over
+the final length, the foot diameter and the bulge diameter, of each one's distance from its
+measured value divided by that measured value. The bulge is the diameter one fifth of the
+original length above the struck end.
+_Avoid_: Delta-bar, shape mismatch, geometric error
+
 ### Solution fields
 
 **Isochromatic fringe**:
@@ -251,11 +270,21 @@ _Avoid_: accumulated plastic strain, p, PEEQ
 The equivalent stress at which an intact, never-yielded particle first flows plastically.
 Yielding is judged on the undegraded (effective) stress, so bulk damage does not move the
 yield point.
-_Avoid_: sigma_y, flow stress
+_Avoid_: sigma_y
+_Not to be confused with_: flow stress, which is where the particle flows now; the yield stress
+is the flow stress before any plastic flow has happened.
+
+**Flow stress**:
+The equivalent stress at which a particle flows plastically at this moment. It rises with the
+particle's equivalent plastic strain and, in a rate-dependent material, with how fast it is
+being strained. A particle whose equivalent stress stays below it deforms elastically.
+_Avoid_: current yield stress, yield limit, sigma_f
+_Not to be confused with_: yield stress, its starting value.
 
 **Hardening modulus**:
 The rate at which the yield stress rises with equivalent plastic strain — linear isotropic
-hardening, the same in every direction.
+hardening, the same in every direction. It belongs to the linear-hardening material only; a
+material whose flow stress follows a curve has no single hardening modulus.
 _Avoid_: H (the history field already owns that letter), plastic modulus, tangent modulus
 
 ### Energy accounting

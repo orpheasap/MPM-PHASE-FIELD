@@ -38,6 +38,9 @@ it names in its header, not against `../serial_py/` — see
 Freeze date: **2026-10-25** — the elastic Taylor bar passed all three checks (energy drift < 5 %
 after refining to 0.5 mm cells, commit `7a1c629`). `warp_gimp.py`, `warp_hencky.py` and
 `warp_usl.py` now take additive changes only; new capabilities go into new `warp_*.py` modules.
+The elastic Taylor driver `taylor_impact/CopperTaylorImpact_warp.py` that reached this milestone
+was replaced on 2026-12-15 by the elastoplastic axisymmetric `taylor_impact_ep_axisym.py`; it
+lives in git history (last at commit `01a198e`). The backbone it used stays.
 
 ### Drivers hard-code their choices
 
