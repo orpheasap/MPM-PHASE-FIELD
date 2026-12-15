@@ -6,6 +6,16 @@ vocabulary in drivers, backbone routines, issues and discussion stays consistent
 
 ## Language
 
+### Organisation
+
+**Case**:
+One benchmark problem — a geometry, a loading and the reference it is checked against — together
+with every driver that runs it, every script that plots it, the reference data it is compared to
+and the results it produces. Variants of the same problem (mesh refinements, resumes, a different
+basis or material law) belong to the same case.
+_Avoid_: simulation (one run of a driver), benchmark (as a noun), example, test
+_Not to be confused with_: a single run of a driver, which is one simulation inside a case.
+
 ### Discretisation
 
 **Background grid**:

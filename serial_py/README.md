@@ -1,32 +1,30 @@
 # serial_py — serial numpy MPM
 
-The serial (numpy) implementation of phase-field fracture with the material point method. It is
-the reference that every GPU result in `../WARP/` is checked against.
+The serial (numpy) implementation of phase-field fracture with the material point method, kept as
+the readable reference implementation of the algorithms. GPU results in `../WARP/` are checked
+against analytic and published references instead (`../docs/adr/0002-...`).
 
-## Drivers
+## Cases
 
-| Driver | What it runs | Output |
-|---|---|---|
-| `pre_noched_plate_el.py` | Pre-notched plate, linear elastic (no damage). | `vtk_output/` |
-| `pre_noched_plate_PF.py` | Pre-notched plate, single-field phase-field fracture. | `vtk_output/` |
-| `pre_noched_plate_PF_aniso_layer.py` | Pre-notched plate, layered anisotropic phase field (bulk + interfacial damage). | `vtk_output_aniso/` |
-| `Yvonnet_plate.py` | Smaller pre-notched plate, anisotropic two-field phase field with Yvonnet-style toughness parameters. | `vtk_output_Yvonnet/` |
-| `Yvonnet_plate_gimp.py` | uGIMP counterpart of `Yvonnet_plate.py`, on a padded background grid. | `vtk_output_Yvonnet_gimp/` |
-| `resume.py`, `resume_aniso.py`, `resume_Yvonnet.py`, `resume_Yvonnet_gimp.py` | Continue a run from the `checkpoint.npz` in the matching output directory. | same |
-| `plot_energy_budget.py` | Plot the energy budget from a checkpoint (default `vtk_output_Yvonnet/`). | — |
-| `_aniso_main_test.py` | Older scratch driver for the anisotropic model. | `vtk_output_aniso/` |
-| `test_main.py` | Older scratch script: builds a mesh and particles and plots them. | — |
+Each benchmark is a case folder with its drivers, a `README.md`, and `reference/`, `figures/` and
+`results/` subfolders (`../docs/adr/0003-...`).
 
-Run from this directory:
+| Case | What it runs |
+|---|---|
+| [`notched_plate_pf/`](notched_plate_pf/README.md) | Pre-notched plate, single-field phase-field fracture, plus its resume driver. |
+| [`notched_plate_el/`](notched_plate_el/README.md) | The same plate, linear elastic (no damage). |
+| [`notched_plate_aniso_layer/`](notched_plate_aniso_layer/README.md) | Pre-notched plate, layered anisotropic phase field (bulk + interfacial damage), plus resume and an older scratch driver. |
+| [`yvonnet_plate/`](yvonnet_plate/README.md) | Smaller anisotropic plate with Yvonnet-style toughness: hat-basis and uGIMP runs, their resumes, and the energy-budget plots. |
+| [`sandbox/`](sandbox/README.md) | Scratch scripts that aren't a case. |
+
+Run a driver from anywhere. Its output and checkpoint live in its own case's `results/`, so the
+`resume*.py` drivers always find them:
 
 ```bash
-cd serial_py
-python pre_noched_plate_PF.py
-python -m pytest tests
+python serial_py/notched_plate_pf/pre_noched_plate_PF.py
+python serial_py/notched_plate_pf/resume.py
+cd serial_py; python -m pytest tests     # tests run from serial_py/
 ```
-
-Output and checkpoint paths are relative to the working directory, so run the `resume*.py`
-drivers from here too.
 
 ## Layout
 

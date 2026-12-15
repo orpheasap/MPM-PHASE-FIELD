@@ -5,8 +5,9 @@
 The repo holds two self-contained sub-projects, each with its own backbone (`src/`), drivers,
 tests, `CLAUDE.md` and `README.md`:
 
-- **`serial_py/`** — the serial numpy MPM project: runnable and frozen, no longer extended to
-  mirror WARP. Rules in `serial_py/CLAUDE.md`; read it before touching anything under `serial_py/`.
+- **`serial_py/`** — the serial numpy MPM project, kept as the readable reference implementation of
+  the algorithms; not extended to mirror WARP. Rules in `serial_py/CLAUDE.md`; read it before
+  touching anything under `serial_py/`.
 - **`WARP/`** — the GPU (NVIDIA Warp) project and the main line of development. Its results are
   checked against analytic or published references, not against `serial_py/`. Rules in
   `WARP/CLAUDE.md`; read it before touching anything under `WARP/`. See
@@ -37,12 +38,30 @@ The scripts *outside* `src/` are the applications, and they pick which backbone 
 hard-coding them. Do not add runtime flags, basis selectors, or config switches so a driver can
 choose at run time — switching is done by editing the driver.
 
-### Drivers run from their own directory
+### Every benchmark is a case folder
 
-Drivers are run with their sub-project directory as the working directory
-(`cd serial_py; python pre_noched_plate_PF.py`). Output and checkpoint paths such as
-`vtk_output_Yvonnet/checkpoint.npz` are relative to the working directory, so the `resume*.py`
-drivers only find their checkpoints when run from there.
+Each benchmark problem is a **case** (see `CONTEXT.md`) with its own folder,
+`<sub-project>/<case>/`. It holds:
+
+- the drivers and plot scripts;
+- `README.md`: the problem, its reference, the files and how to run them;
+- `reference/`: imported data from papers and experiments (committed);
+- `figures/`: plots worth keeping (committed);
+- `results/`: everything a driver writes, such as VTK series, CSVs and `checkpoint.npz` (git-ignored).
+
+Variants of the same problem (resumes, mesh series, another basis or material law) stay in the
+same case. `src/`, `tests/` and the docs stay at the sub-project level. See
+`docs/adr/0003-each-benchmark-is-a-case-folder.md`.
+
+**Never commit VTK output or checkpoints** (`*.vtu`, `*.vtp`, `*.pvd`, `*.npz`): they are huge.
+`.gitignore` blocks them everywhere; don't force-add them.
+
+### Drivers anchor themselves to their case folder
+
+Every driver begins with the case-folder bootstrap header (copy it from any existing driver). It
+puts the sub-project root on `sys.path`, so `from src.X import ...` works, and `chdir`s into the
+driver's case folder. Drivers run from anywhere, e.g. `python serial_py/yvonnet_plate/resume_Yvonnet.py`,
+and their relative output paths (`results/...`, `figures/...`) always land in their own case.
 
 ## Agent skills
 

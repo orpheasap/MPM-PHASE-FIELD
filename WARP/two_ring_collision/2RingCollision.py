@@ -1,8 +1,8 @@
 # %%
 # Two identical elastic rings flying at each other at 30 m/s, colliding through frictionless
-# multi-body grid contact and bouncing apart. Geometry: ../temp/2rings_geometry.md; contact:
-# ../temp/frictionless_contact_formulation.md (USL, Steps A-E). SI units, plane strain,
-# compressible neo-Hookean, cpGIMP, FLIP/PIC blend, no walls.
+# multi-body grid contact and bouncing apart. Geometry: temp/2rings_geometry.md; contact:
+# temp/frictionless_contact_formulation.md (USL, Steps A-E) -- both in the repo-root temp/, local only.
+# SI units, plane strain, compressible neo-Hookean, cpGIMP, FLIP/PIC blend, no walls.
 # --- Case-folder bootstrap (docs/adr/0003): put the sub-project root on sys.path so `src` imports,
 #     and make this case folder the working directory so outputs land here from wherever it is run.
 import os, sys

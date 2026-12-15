@@ -3,8 +3,10 @@ Implementation of phase field fracture and anisotropy with the material point me
 
 The repo holds two self-contained sub-projects:
 
-- [`serial_py/`](serial_py/README.md): the serial numpy implementation (frozen).
+- [`serial_py/`](serial_py/README.md): the serial numpy implementation, kept as the readable reference implementation of the algorithms.
 - [`WARP/`](WARP/README.md): the GPU implementation with NVIDIA Warp, now the main line; checked against analytic and published references.
+
+In both, every benchmark is a *case* folder (`WARP/stress_wave/`, `serial_py/yvonnet_plate/`, …) holding its drivers, a README naming its reference, and its `reference/`, `figures/` and `results/`.
 
 # PHASE FIELD
 ![](screenshots/scaled_pf_split_fracture.png)

@@ -7,7 +7,7 @@
 #  The elastoplastic version of `Yvonnet_plate_warp.py` (same plate, same
 #  load), after Li, Yvonnet et al., CMAME 386 (2021) 114086. Spec:
 #  .scratch/warp-yvonnet-plast/issues/01-yvonnet-plate-plast-warp.md.
-#  Theory: plastic_aniso_layer_PF_MPM_explicit.tex, section 6, Algorithm 1.
+#  Theory: WARP/docs/plastic_aniso_layer_PF_MPM_explicit.tex (local only), section 6, Algorithm 1.
 #
 #  Two damage fields and a plastic state are carried per material point:
 #    * d(x)      -- BULK damage         (isotropic, AT2 crack density)

@@ -1,19 +1,23 @@
-profile_output.prof
-profile_cmds.txt
-vtk_output/
-vtk_output_aniso/
-vtk_output_Yvonnet/
-vtk_output_Yvonnet_gimp/
-vtk_output_warp/
-desktop.ini
+# Case folders (docs/adr/0003): everything a driver writes goes to <case>/results/ — never committed
+**/results/
 
+# Safety net: VTK output, checkpoints and profiles are huge — never commit them, wherever they land
 vtk_output*/
-*.csv
+*.vtu
+*.vtp
+*.vts
+*.vtk
+*.pvd
+*.npz
+*.prof
 
+desktop.ini
 temp/
 
-WARP/plastic_aniso_layer_PF_MPM_explicit.tex
-WARP/plastic_aniso_layer_PF_MPM_explicit.pdf
+# Algorithm write-ups kept local until the documentation wiki exists
+WARP/docs/plastic_aniso_layer_PF_MPM_explicit.tex
+WARP/docs/plastic_aniso_layer_PF_MPM_explicit.pdf
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -224,5 +228,3 @@ __marimo__/
 
 # WARP sub-project: GeoWarp is a read-only local reference, never imported or committed
 WARP/geowarp_clone/
-WARP/vtk_output*/
-WARP/*.csv

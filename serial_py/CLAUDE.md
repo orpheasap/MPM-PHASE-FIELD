@@ -1,23 +1,27 @@
 # serial_py — serial numpy sub-project
 
 `serial_py/` is the project's serial (numpy) MPM: the phase-field and anisotropic phase-field
-plates, the Yvonnet plate, and their resume drivers. It is the reference every Warp result in
-`../WARP/` is checked against — see `../docs/adr/0001-warp-is-a-gpu-staging-ground.md`.
+plates, the Yvonnet plate, and their resume drivers. It is kept as the **readable reference
+implementation** of the algorithms, the place to read how a method works without GPU machinery.
+It is no longer the oracle for Warp results (`../docs/adr/0002-...`) and is not extended to mirror
+WARP features. It is not frozen: drivers and layout may change, but `src/` stays additive (below).
+See `../docs/adr/0003-each-benchmark-is-a-case-folder.md`.
 
 ## Project rules
 
 ### Self-contained
 
-- Drivers live at `serial_py/` and are run with `serial_py/` as the working directory.
+- Drivers live in case folders, `serial_py/<case>/`, each starting with the case-folder bootstrap
+  header (`../docs/adr/0003-...`). Tests are run from `serial_py/` (`python -m pytest tests`).
 - Code here imports only from `serial_py/src/` (and third-party packages). Never import from
   `../WARP/`.
 
 ### `src/` is an additive backbone
 
 `src/` is the backbone library: reusable routines only. Changes to it must be **purely additive**.
-Every existing driver (`pre_noched_plate_PF.py`, `pre_noched_plate_el.py`,
-`pre_noched_plate_PF_aniso_layer.py`, `Yvonnet_plate.py`, `Yvonnet_plate_gimp.py`, `resume*.py`,
-`_aniso_main_test.py`, …) must keep running unchanged — including drivers written before a new
+Every existing driver (all the `.py` files in the case folders: `notched_plate_pf/`,
+`notched_plate_el/`, `notched_plate_aniso_layer/`, `yvonnet_plate/`, `sandbox/`) must keep running
+with the same results — including drivers written before a new
 feature existed.
 
 The reason is reproducibility: old simulation scripts must stay runnable indefinitely, while new
@@ -35,6 +39,6 @@ choose at run time — switching is done by editing the driver.
 
 ## Docs
 
-- `README.md` — what is here and how to run it.
+- `README.md` — what is here and how to run it; each case folder has its own `README.md`.
 - `documentation/` — LaTeX write-ups of the explicit USL MPM phase-field algorithms.
 - Glossary: the root `../CONTEXT.md` (single context — use its terms).

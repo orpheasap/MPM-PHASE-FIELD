@@ -11,7 +11,10 @@ it names in its header, not against `../serial_py/` — see
 
 ### Self-contained
 
-- Drivers live at `WARP/` and are run with `WARP/` as the working directory.
+- Drivers live in case folders, `WARP/<case>/`, each starting with the case-folder bootstrap header
+  (`../docs/adr/0003-each-benchmark-is-a-case-folder.md`). A new benchmark gets a new case folder,
+  with `README.md`, `reference/`, `figures/` and `results/`, laid out like the existing ones. Tests
+  are run from `WARP/` (`python -m pytest tests`).
 - Code here imports only from `WARP/src/` (and third-party packages). Never import from
   `../serial_py/src/`; if a serial helper is needed, copy it into `WARP/src/`.
 - `geowarp_clone/` is a read-only, git-ignored reference copy of GeoWarp (MIT). Never import from
@@ -57,5 +60,8 @@ The default `python` on this machine has none of these.
 - `docs/musl-ep-algorithm.md` — the MUSL elasto-plastic algorithm of the former numpy
   `CopperTaylorImpact.py` (removed; see git history), kept as the reference for a Warp plasticity
   port.
+- `docs/plastic_aniso_layer_PF_MPM_explicit.tex/.pdf`: theory for the plastic Yvonnet plate. Kept
+  local on purpose (git-ignored) until the project documentation moves into a wiki; don't start
+  tracking them.
 - Glossary: the root `../CONTEXT.md` (single context — use its terms, e.g. *rigid wall*,
   *particle domain*, *convected particle domain*, *pad ring*).

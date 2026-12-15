@@ -2,7 +2,9 @@
 
 Status: accepted, 2026-12-13. Supersedes the "serial numpy project stays the reference" part of
 ADR 0001; the rest of 0001 (two self-contained sub-projects, no imports across them, additive
-backbones) stands.
+backbones) stands. Its
+"serial_py/ stays frozen" consequence is amended by ADR 0003: serial_py's drivers and layout may
+change; its `src/` stays additive.
 
 ADR 0001 made `serial_py/` the oracle that every Warp result is checked against. The WARP
 sub-project has since moved past what `serial_py/` can do: multi-body grid contact with friction,
